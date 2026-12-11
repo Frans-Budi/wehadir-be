@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { auth, type AuthUser } from "./auth";
+import { auth } from "./auth";
 import { ApiError } from "./http";
 
 export type Role = "employee" | "hr_admin";
@@ -14,8 +14,17 @@ export interface ContractAuthUser {
   companyName: string | null;
 }
 
+export interface AuthUserLike {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  employeeId?: string | null;
+  companyId?: string | null;
+}
+
 export function toContractAuthUser(
-  user: AuthUser,
+  user: AuthUserLike,
   company?: { id: string; name: string } | null,
 ): ContractAuthUser {
   return {

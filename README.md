@@ -88,6 +88,6 @@ docs/                   # PRD, ERD, architecture
 
 ## Status implementasi
 
-Selesai di tahap ini: dokumen (PRD v0.4/ERD/architecture — termasuk keputusan microservices D12–D16), Docker MySQL, Prisma schema + migrasi awal, seed, lib layer (env/prisma/auth/session/http/time/audit/mail/storage), dan health endpoint.
+Selesai di tahap ini: dokumen (PRD v0.4/ERD/architecture — termasuk keputusan microservices D12–D16), Docker MySQL, Prisma schema + migrasi awal, seed, lib layer (env/prisma/auth/session/http/time/audit/mail/storage), health endpoint, dan **auth-service (routes kontrak `/api/auth/*` + internal session resolve)** — terverifikasi end-to-end (register+OTP+verify, login/logout/me/profile, error contract) dan di Postman workspace "2027" (collection `Wehadir`, folder `Auth`).
 
-Belum: route handlers kontrak (`/api/auth/*`, `/api/employees`, `/api/attendance`, `/api/leaves`, `/api/company`) — urutan dan rencananya ada di `docs/architecture.md` §3 dan §10. Better Auth sudah terverifikasi bekerja dengan seed (login native teruji: 200/401 sesuai kredensial).
+Belum: carve fisik monorepo (`apps/auth-service` + `packages/shared|db`), route handlers `/api/employees`, `/api/attendance`, `/api/leaves`, `/api/company` — urutan dan rencananya ada di `docs/architecture.md` §10.

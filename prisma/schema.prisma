@@ -21,13 +21,14 @@ model User {
   employeeId String? @unique
   isActive   Boolean @default(true)
 
-  company            Company?               @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  employee           Employee?              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  sessions           Session[]
-  accounts           Account[]
-  audits             AuditEvent[]
-  decidedLeaves      LeaveRequest[]         @relation("leaveDecidedBy")
-  decidedCorrections AttendanceCorrection[] @relation("correctionDecidedBy")
+  company             Company?               @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  employee            Employee?              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  sessions            Session[]
+  accounts            Account[]
+  audits              AuditEvent[]
+  decidedLeaves       LeaveRequest[]         @relation("leaveDecidedBy")
+  decidedCorrections  AttendanceCorrection[] @relation("correctionDecidedBy")
+  pendingRegistration PendingRegistration?
 
   @@map("user")
 }
@@ -78,6 +79,18 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model PendingRegistration {
+  id             String   @id @default(uuid()) @db.Char(36)
+  userId         String   @unique @db.Char(36)
+  companyName    String   @db.VarChar(120)
+  companyAddress String?  @db.VarChar(240)
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("pending_registrations")
 }
 
 model Company {

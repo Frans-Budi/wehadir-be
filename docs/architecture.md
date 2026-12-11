@@ -213,6 +213,7 @@ Health probe: `GET /api/health` → `{ status: "ok", db: true }`.
 ## 10. Open Items
 
 - **Carve order (strangler):** auth-service → hr-service → attendance-service; the gateway is this repo's `app/api/**` reduced to proxies. `packages/shared` is extracted first so services do not duplicate contract types.
+- **Auth contract routes are implemented in-repo** (2026-12-11): `app/api/auth/*` + `app/api/internal/session/resolve` over `features/auth` — carve-ready; the physical move to `apps/auth-service` is the next mechanical step. Verified end-to-end locally (register 201/409/400, verify 200/400, login 200/401/403, me/profile/logout, internal resolve guard) and in the Postman "2027" workspace (collection `Wehadir`, folder `Auth`).
 - ERD v2.0 remains valid for the shared database; extend `erd.md` §1 with the service write-ownership map and the per-service MySQL grants (`svc_*` users, read-only exceptions).
 - Internal-call map: attendance → hr (policy fetch, cached ≤30 s), attendance → leaves (on-leave rollup), hr → auth (provision/deactivate/delete user), auth → hr (`ensureCompany`).
 - Endpoint implementation order: auth → company → employees (+invitations) → attendance → leaves → corrections.

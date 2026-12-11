@@ -9,6 +9,8 @@ const envSchema = z.object({
   BREVO_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().optional(),
 
+  INTERNAL_API_TOKEN: z.string().optional(),
+
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),

@@ -66,10 +66,3 @@ export const auth = betterAuth({
 
 export type AuthSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 export type AuthUser = NonNullable<AuthSession>["user"];
-
-export async function markOwnerRole(userId: string): Promise<void> {
-  await prisma.user.update({
-    where: { id: userId },
-    data: { role: "hr_admin" },
-  });
-}

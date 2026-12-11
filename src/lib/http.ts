@@ -72,3 +72,21 @@ export function withApiErrors<Args extends unknown[]>(
 export function jsonOk(data: unknown, status = 200): Response {
   return Response.json(data, { status });
 }
+
+export function jsonWithCookies(data: unknown, source: Response, status = 200): Response {
+  const headers = new Headers({ "content-type": "application/json" });
+
+  for (const cookie of source.headers.getSetCookie()) {
+    headers.append("set-cookie", cookie);
+  }
+
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+export async function readJsonBody(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    throw new ApiError(400, "INVALID_BODY", "Body request harus berupa JSON yang valid.");
+  }
+}
