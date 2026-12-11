@@ -1,0 +1,222 @@
+{
+  "slug": "absensi-wfh-karyawan",
+  "title": "Aplikasi Absensi Karyawan WFH",
+  "type": "web",
+  "platforms": [
+    "web"
+  ],
+  "phase": "review",
+  "created_at": "2026-12-09T11:24:25+07:00",
+  "updated_at": "2026-12-09T12:02:28+07:00",
+  "answers": {
+    "P1": {
+      "status": "answered",
+      "value": "Bukti absensi diterima lewat chat/foto",
+      "at": "2026-12-09T11:34:15+07:00"
+    },
+    "P2": {
+      "status": "answered",
+      "value": "Belum ada proses; ini rencana/demo",
+      "at": "2026-12-09T11:34:16+07:00"
+    },
+    "P5": {
+      "status": "answered",
+      "value": "Bukti absensi tercecer atau sulit dicari, HR banyak menghabiskan waktu untuk rekap, sulit memastikan siapa hadir dan kapan",
+      "at": "2026-12-09T11:34:16+07:00"
+    },
+    "U1": {
+      "status": "answered",
+      "value": "HR/admin yang mengecek bukti absensi",
+      "at": "2026-12-09T11:34:39+07:00"
+    },
+    "O1": {
+      "status": "assumed",
+      "value": "Karyawan mengirim absensi lewat web dan HR meninjau kiriman tanpa rekap chat",
+      "at": "2026-12-09T11:45:06+07:00"
+    },
+    "O2": {
+      "status": "assumed",
+      "value": "Minimal 95% kiriman uji tersimpan dengan timestamp server dan foto yang dapat dibuka HR",
+      "at": "2026-12-09T11:45:06+07:00"
+    },
+    "S1": {
+      "status": "answered",
+      "value": "Demo/ujian teknis dengan target 3–4 hari dan batas 5 hari",
+      "at": "2026-12-09T11:48:34+07:00"
+    },
+    "S2": {
+      "status": "answered",
+      "value": "WAJIB: login/role karyawan; submit absensi dengan timestamp server dan foto; HR tambah/update master karyawan serta view-only absensi. NANTI: laporan/ekspor, cuti, payroll",
+      "at": "2026-12-09T11:48:35+07:00"
+    },
+    "T1": {
+      "status": "answered",
+      "value": "Web",
+      "at": "2026-12-09T11:48:35+07:00"
+    },
+    "T8": {
+      "status": "answered",
+      "value": "Backend JavaScript/TypeScript dengan NestJS; frontend React.js; database yang diizinkan MySQL, Oracle, MongoDB, SQL Server, PostgreSQL, dengan preferensi Oracle atau MySQL",
+      "at": "2026-12-09T11:49:28+07:00"
+    },
+    "T9": {
+      "status": "answered",
+      "value": "Belum ada kode atau prototipe",
+      "at": "2026-12-09T11:50:17+07:00"
+    },
+    "T10": {
+      "status": "answered",
+      "value": "Cloud terkelola; aplikasi dapat diakses melalui URL",
+      "at": "2026-12-09T11:51:53+07:00"
+    },
+    "T11": {
+      "status": "answered",
+      "value": "Saya sendiri",
+      "at": "2026-12-09T11:51:53+07:00"
+    },
+    "T12": {
+      "status": "answered",
+      "value": "Server database MySQL/Oracle",
+      "at": "2026-12-09T11:51:53+07:00"
+    },
+    "D1": {
+      "status": "answered",
+      "value": "Perusahaan adalah pemilik data; HR mengelola master karyawan; karyawan mengirim foto dan timestamp absensi; HR hanya melihat absensi",
+      "at": "2026-12-09T11:55:11+07:00"
+    }
+  },
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "Karyawan mengirim absensi lewat web dan HR meninjau kiriman tanpa rekap chat",
+      "risk": "high",
+      "at": "2026-12-09T11:45:06+07:00"
+    },
+    {
+      "id": "A2",
+      "text": "Minimal 95% kiriman uji tersimpan dengan timestamp server dan foto yang dapat dibuka HR",
+      "risk": "high",
+      "at": "2026-12-09T11:45:06+07:00"
+    },
+    {
+      "id": "A3",
+      "text": "Blokir check-in kedua pada hari yang sama; demo tidak menyediakan edit/koreksi absensi setelah pengiriman.",
+      "risk": "medium",
+      "at": "2026-12-09T11:56:39+07:00"
+    },
+    {
+      "id": "A4",
+      "text": "Demo memakai akun email+password dengan akun karyawan dan HR dummy; SSO, verifikasi email, dan reset password di luar scope.",
+      "risk": "medium",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "A5",
+      "text": "Master karyawan dibatasi ke ID karyawan, nama, email kerja, dan status aktif; alamat rumah serta nomor telepon tidak dikumpulkan.",
+      "risk": "medium",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "A6",
+      "text": "Timestamp dibuat server dalam UTC dan ditampilkan dalam zona waktu Asia/Jakarta; pengguna tidak dapat mengubah waktu check-in.",
+      "risk": "medium",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "A7",
+      "text": "Setiap check-in membutuhkan satu berkas JPG atau PNG maksimal 5 MiB melalui upload file; tidak ada GPS, pengenalan wajah, atau capture webcam wajib.",
+      "risk": "medium",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "A8",
+      "text": "Operasi delete pada master karyawan dilakukan sebagai penonaktifan, bukan hard delete; absensi dan foto yang sudah dikirim tidak dapat diedit atau dihapus lewat UI.",
+      "risk": "medium",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "A9",
+      "text": "Tolok ukur demo memakai 20 check-in sintetis, 2 akun karyawan, dan 1 akun HR; target simpan dengan timestamp server dan foto tetap minimal 95%.",
+      "risk": "medium",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "A10",
+      "text": "Target performa demo: API inti p95 maksimal 2 detik pada 5 pengguna bersamaan dengan 1.000 catatan absensi; ini bukan SLA produksi.",
+      "risk": "medium",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "A11",
+      "text": "Versi demo memerlukan koneksi internet; check-in offline, kalender shift, aturan terlambat, dan perhitungan ketidakhadiran tidak termasuk.",
+      "risk": "medium",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "A12",
+      "text": "Seluruh teks UI demo memakai Bahasa Indonesia; tanggal dan waktu ditampilkan menurut Asia/Jakarta.",
+      "risk": "low",
+      "at": "2026-12-09T11:59:27+07:00"
+    },
+    {
+      "id": "A13",
+      "text": "Bundle JavaScript awal React maksimal 500 KiB setelah gzip; verifikasi dari hasil build produksi.",
+      "risk": "medium",
+      "at": "2026-12-09T11:59:27+07:00"
+    },
+    {
+      "id": "A14",
+      "text": "Empat layar inti dapat dinavigasi dengan keyboard dan teks normal memiliki rasio kontras minimal 4,5:1.",
+      "risk": "medium",
+      "at": "2026-12-09T11:59:27+07:00"
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "O1",
+      "text": "Provider cloud dan penyimpanan foto privat persisten mana yang akan dipakai untuk demo? Perlu dipastikan tanpa menambah biaya yang belum disetujui.",
+      "status": "open",
+      "at": "2026-12-09T11:58:42+07:00"
+    },
+    {
+      "id": "O2",
+      "text": "Berapa lama foto absensi boleh disimpan dan bagaimana penghapusannya sebelum pilot dengan data karyawan nyata?",
+      "status": "open",
+      "at": "2026-12-09T11:58:43+07:00"
+    },
+    {
+      "id": "O3",
+      "text": "Apa kalender kerja resmi, jam kerja, toleransi keterlambatan, dan zona waktu perusahaan untuk versi operasional berikutnya?",
+      "status": "open",
+      "at": "2026-12-09T11:58:43+07:00"
+    }
+  ],
+  "versions": [],
+  "notes": [
+    {
+      "id": "N1",
+      "text": "Database: Gunakan satu database MySQL untuk demo 3–5 hari; dukungan beberapa database tidak diwajibkan.",
+      "at": "2026-12-09T11:50:17+07:00"
+    },
+    {
+      "id": "N2",
+      "text": "Arsitektur: Gunakan modular monolith NestJS dengan batas modul jelas; tidak perlu deploy service independen untuk demo.",
+      "at": "2026-12-09T11:50:17+07:00"
+    },
+    {
+      "id": "N3",
+      "text": "Data demo: Gunakan data karyawan dummy dan foto non-pribadi; jangan unggah foto atau data karyawan nyata.",
+      "at": "2026-12-09T11:55:11+07:00"
+    },
+    {
+      "id": "N4",
+      "text": "Akses data: Karyawan hanya melihat kirimannya sendiri; HR dapat melihat kiriman absensi; tidak ada akses manajer pada versi demo.",
+      "at": "2026-12-09T11:55:11+07:00"
+    },
+    {
+      "id": "N5",
+      "text": "Alur absensi: Demo hanya mencatat check-in; tidak ada check-out atau perhitungan durasi kerja.",
+      "at": "2026-12-09T11:56:09+07:00"
+    }
+  ]
+}

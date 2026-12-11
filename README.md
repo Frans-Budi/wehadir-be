@@ -1,40 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/create-next-app).
+# Wehadir — Backend
 
-## Getting Started
+Backend API untuk demo absensi karyawan WFH perusahaan (multi-company): registrasi perusahaan + verifikasi OTP, manajemen karyawan, clock in/out dengan foto, review absensi HR, cuti & izin, dan koreksi "Lupa Absen".
 
-First, run the development server:
+Dibangun dengan **Next.js 16 App Router** (route handlers), **Better Auth**, **Prisma 7**, **MySQL 8.4** (Docker Compose), **Brevo** (email), dan **Cloudinary** (penyimpanan foto privat). Frontend ada di repo terpisah `absensi-wfh-frontend`.
+
+| Dokumen | Isi |
+|---|---|
+| [docs/prd/prd.md](docs/prd/prd.md) | PRD v0.3 — scope, flows, kontrak error |
+| [docs/prd/erd.md](docs/prd/erd.md) | ERD v2.0 — tabel Better Auth + domain, invariant, index |
+| [docs/architecture.md](docs/architecture.md) | Keputusan stack, diagram, runbook, rencana testing |
+
+## Stack
+
+| Area | Pilihan |
+|---|---|
+| Framework | Next.js 16 (App Router, route handlers saja) |
+| Auth | Better Auth — kredensial, session cookie HttpOnly, email OTP (4 digit, 10 menit) |
+| Database | MySQL 8.4 via Docker Compose |
+| ORM | Prisma 7 + `@prisma/adapter-mariadb` (driver adapter) |
+| Validasi | Zod (mirror schema frontend) |
+| Email | Brevo HTTP API — OTP registrasi + undangan karyawan |
+| Foto | Cloudinary — asset `authenticated` + signed URL ≤60 detik |
+
+## Menjalankan
 
 ```bash
+# 1. Database
+docker compose up -d
+
+# 2. Environment
+cp .env.example .env
+# isi BETTER_AUTH_SECRET, BREVO_API_KEY, CLOUDINARY_* saat tersedia
+
+# 3. Schema + seed
+npm install
+npx prisma migrate dev
+npm run db:seed
+
+# 4. API di :3001
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Probe: `GET http://localhost:3001/api/health` → `{ "status": "ok", "db": true }`.
 
-You can start editing the page by modifying `app/route.ts`. The page auto-updates as you edit the file.
+Koneksi frontend (mode `real`): arahkan rewrite `/api/*` frontend ke `http://localhost:3001` (same-origin proxy, tanpa CORS — lihat `docs/architecture.md` D8).
 
-## Learn More
+## Akun demo (seed)
 
-To learn more about Next.js, take a look at the following resources:
+| Peran | Email | Password |
+|---|---|---|
+| HR Admin | `hr@absensi.test` | `password123` |
+| Karyawan | `budi@absensi.test` | `password123` |
+| Karyawan | `rina@absensi.test` | `password123` |
+| Karyawan nonaktif | `agus@absensi.test` | `password123` (dipakai untuk uji penolakan login) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Maya, Dimas, dan Nadia ada sebagai data karyawan tanpa akun login. Data absensi seed tidak menyertakan foto (kolom nullable) — foto hanya dihasilkan dari clock in/out sungguhan.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Struktur
 
-## Deploy on Vercel
+```text
+src/
+├── app/api/            # route handlers (auth, employees, attendance, leaves, company, health)
+├── lib/                # env, prisma, auth (Better Auth), auth-session, http, time, audit
+│   ├── mail/           # adapter Brevo + template email
+│   └── storage/        # interface StorageAdapter + implementasi Cloudinary
+├── features/           # service layer + Zod schemas (diisi per endpoint)
+├── types/              # kontrak payload API
+└── generated/prisma/   # Prisma client (generate, jangan diedit)
+prisma/                 # schema, migrations, seed
+docs/                   # PRD, ERD, architecture
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Dev server backend (port 3001) |
+| `npm run build` / `npm start` | Build + production server (port 3001) |
+| `npm run typecheck` | `next typegen && tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run db:up` | `docker compose up -d` |
+| `npm run db:migrate` | `prisma migrate dev` |
+| `npm run db:deploy` | `prisma migrate deploy` |
+| `npm run db:seed` | Seed data demo |
 
-## API Routes
+## Status implementasi
 
-This directory contains example API routes for the headless API app.
+Selesai di tahap ini: dokumen (PRD/ERD/architecture), Docker MySQL, Prisma schema + migrasi awal, seed, lib layer (env/prisma/auth/session/http/time/audit/mail/storage), dan health endpoint.
 
-For more details, see [route.js file convention](https://nextjs.org/docs/app/api-reference/file-conventions/route).
+Belum: route handlers kontrak (`/api/auth/*`, `/api/employees`, `/api/attendance`, `/api/leaves`, `/api/company`) — urutan dan rencananya ada di `docs/architecture.md` §3 dan §10. Better Auth sudah terverifikasi bekerja dengan seed (login native teruji: 200/401 sesuai kredensial).
