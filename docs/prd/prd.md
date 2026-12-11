@@ -5,13 +5,13 @@
 | **Slug** | `absensi-wfh-karyawan` |
 | **Product type** | Single-tenant-per-company web demo |
 | **Platform** | Web |
-| **Document version** | v0.3 (aligned with the implemented frontend) |
+| **Document version** | v0.4 (microservices split added per company mandate) |
 | **Date** | 2026-12-11 |
 | **Status** | Draft — hypothesis-driven; not validated for production |
 | **Owner** | Frans |
 | **Supersedes** | v0.2 (archived at `archive/prd.v0.2.md`) |
 
-> This document specifies a demonstration build, not a production system. The operational problem remains a hypothesis; no production process, users, or usage metrics have been observed. The scope grew beyond v0.2 because the frontend already implements the flows below (register, clock in/out, leaves, corrections, company settings); this version documents the backend contract those screens require.
+> This document specifies a demonstration build, not a production system. The operational problem remains a hypothesis; no production process, users, or usage metrics have been observed. The scope grew beyond v0.2 because the frontend already implements the flows below (register, clock in/out, leaves, corrections, company settings); this version documents the backend contract those screens require. v0.4 adds the company-mandated microservices split of the backend (D9, 2026-12-11); the frontend contract is unchanged.
 
 ## 1. Executive Summary
 
@@ -21,7 +21,7 @@ The demo must let work-from-home employees clock in and out once per workday wit
 
 ### Proposed Solution
 
-Build a company-scoped web demo: a company owner registers the company, verifies their email with a 4-digit OTP, and receives an HR Admin account. The owner invites employees (accounts provisioned automatically with an emailed invitation), who clock in and out with photos. HR reviews attendance by day, approves or rejects leave requests and missed-clock corrections, and configures company work hours. The backend is a Next.js App Router API (this repository) with Better Auth, MySQL 8 (Docker Compose), Brevo for email, and Cloudinary for private photo storage. The frontend (`absensi-wfh-frontend`) is a separate Next.js app that calls this API and currently runs in mock mode.
+Build a company-scoped web demo: a company owner registers the company, verifies their email with a 4-digit OTP, and receives an HR Admin account. The owner invites employees (accounts provisioned automatically with an emailed invitation), who clock in and out with photos. HR reviews attendance by day, approves or rejects leave requests and missed-clock corrections, and configures company work hours. The backend is a set of microservices mandated by the company (D9): a Next.js API gateway that preserves the frontend contract, plus auth, company/HR, and attendance services in one monorepo, with Better Auth, MySQL 8 (one shared database with single-writer ownership, Docker Compose), Brevo for email, and Cloudinary for private photo storage. The frontend (`absensi-wfh-frontend`) is a separate Next.js app that calls this API and currently runs in mock mode.
 
 ### Success Criteria
 
@@ -243,7 +243,7 @@ The frontend contract is fixed; the backend must match it. The owner allocated t
 
 | Aspect | Decision | Reason / Constraint |
 |---|---|---|
-| Backend | Next.js 16 App Router route handlers + TypeScript (D1) | Matches the frontend reference and existing scaffold |
+| Backend | Next.js 16 App Router route handlers + TypeScript, split into an api-gateway plus domain services in one monorepo (D1, D9–D12) | Company microservices mandate; the gateway keeps the frozen frontend contract |
 | Database | MySQL 8.4 via Docker Compose | Single relational store; local parity with prod target |
 | ORM | Prisma 7 + `@prisma/adapter-mariadb` driver adapter | Schema, migrations, typed queries; modern driver-adapter setup |
 | Authentication | Better Auth (email/password, server sessions, HttpOnly cookie, email OTP plugin) | Batteries included: sessions, rate limiting, verification; avoids hand-rolling crypto |
@@ -292,21 +292,31 @@ Not applicable — no AI/LLM component in this version.
 ### Architecture Overview
 
 ```text
-[Frontend Next.js (mock/real)]  —same-origin proxy (dev)→  [Backend Next.js route handlers]
-                                                                | Better Auth (auth/session/OTP)
-                                                                | Zod validation + services
-                                                                | Prisma 7 driver adapter        | storage adapter (Cloudinary)   | mail adapter (Brevo)
-                                                                v                                v                                v
-                                                          [MySQL 8 (Docker Compose)]   [Cloudinary authenticated assets]  [Brevo transactional email]
+[Frontend Next.js (mock/real)]  —same-origin proxy (dev)→  [api-gateway :3001]
+                                                                │ session introspection via auth-service (short cache)
+                                                                │ forwards X-User-Id / X-Company-Id / X-Role (+ X-Request-Id)
+                        ┌───────────────────────┬───────────────┴──────────────┐
+                        ▼                       ▼                              ▼  (HTTP, private network)
+              [auth-service :4001]    [hr-service :4002]          [attendance-service :4003]
+              Better Auth; users,     companies, employees,       clock in/out, history, daily-summary,
+              sessions, verifications invitations, settings       corrections, leaves*
+                        └───────────────────────┼──────────────────────────────┘
+                                                ▼
+                              [MySQL 8 — one shared database (D12)]
+
+              adapters (per owning service): storage → Cloudinary authenticated assets · mail → Brevo
 ```
 
-MySQL stores metadata and object keys, never photo bytes. Sessions are server-side rows (Better Auth `session` table) referenced by an HttpOnly signed cookie.
+\* leaves live inside attendance-service during the first phase and are extracted to `leave-service` later (D9).
+
+MySQL stores metadata and object keys, never photo bytes. All services share **one MySQL database** (D12, single-writer): each service writes only its own tables (enforced by per-service MySQL users), FKs are kept for integrity with RESTRICT across service boundaries, and cross-domain mutations flow only through service APIs. Sessions are server-side rows (Better Auth `session` table) referenced by an HttpOnly signed cookie kept at the gateway.
 
 ### Integration Points
 
 | Integration | Type / Data | Auth / Limit |
 |---|---|---|
-| Frontend ↔ backend | REST: `/api/auth/*`, `/api/employees*`, `/api/attendance*`, `/api/leaves*`, `/api/company`, `/api/health` | Session cookie; same-origin proxy in dev; trusted origins list |
+| Frontend ↔ gateway | REST: `/api/auth/*`, `/api/employees*`, `/api/attendance*`, `/api/leaves*`, `/api/company`, `/api/health` (contract unchanged) | Session cookie; same-origin proxy in dev; trusted origins list |
+| Gateway ↔ services, service ↔ service | Internal REST over the private network with `INTERNAL_API_TOKEN`; the gateway issues user context headers | Context headers are gateway-issued only (inbound headers stripped); synchronous calls, idempotent where retryable |
 | Backend ↔ MySQL | Better Auth core tables + domain tables | Server-side credentials from environment |
 | Backend ↔ Cloudinary | Upload (`type: "authenticated"`), signed delivery URL ≤60 s | Private assets; API secret server-side only |
 | Backend ↔ Brevo | Transactional email: OTP, employee invitation | API key server-side only; not awaited on the hot path (timing-attack guidance) |
@@ -332,7 +342,8 @@ MySQL stores metadata and object keys, never photo bytes. Sessions are server-si
 
 ### Constraints
 
-- Web only; Next.js frontend + backend; one MySQL database; no native apps.
+- Web only; Next.js frontend + gateway; no native apps.
+- Database per service is deferred: **one shared MySQL database** with a single-writer rule — each service writes only its own tables, enforced by per-service MySQL users (D12).
 - One clock-in/out pair per workday; HR can mutate employees/leaves decisions/corrections decisions/company settings, but not attendance rows.
 - Synthetic data only; no real employee photos or personal records.
 - Photos are personal data under Indonesia's UU PDP 27/2022; retention controls are required before real data (O2).
@@ -348,7 +359,7 @@ MySQL stores metadata and object keys, never photo bytes. Sessions are server-si
 ### Rabbit Holes
 
 - **Multiple database adapters or a storage abstraction beyond one interface.** One Prisma/MySQL path and one storage adapter interface is enough.
-- **Microservices and message brokers.** A modular monolith inside Next.js is sufficient.
+- **Message brokers and event streaming.** Service-to-service calls are synchronous HTTP; a broker is deferred until a real need appears. Microservices themselves are no longer a rabbit hole: the company mandates the split (D9), superseding the v0.3 modular-monolith ruling.
 - **Face recognition or GPS.** Privacy risk, out of demo.
 - **Custom crypto.** Better Auth owns password hashing, session tokens, and OTP storage; do not reimplement.
 
@@ -376,7 +387,7 @@ MySQL stores metadata and object keys, never photo bytes. Sessions are server-si
 
 | Phase | Content | Exit Criteria |
 |---|---|---|
-| MVP (backend parity) | Auth + OTP, company, employees + invitations, clock in/out, HR review, leaves, corrections | 8 of 8 flows pass against the real API; 0 boundary violations |
+| MVP (backend parity, services carved) | Gateway + auth-service + hr-service + attendance-service (leaves inside attendance): auth + OTP, company, employees + invitations, clock in/out, HR review, leaves, corrections | 8 of 8 flows pass against the real API through the gateway; 0 boundary violations |
 | v1.1 (pilot) | Real-data policy, retention, access review, HR feedback | Retention and access approved; HR completes a review session |
 | v2.0 (extension) | Reports/export, quotas, shift rules, HRIS integration, password reset portal | Pilot evidence shows demand |
 
@@ -402,3 +413,7 @@ MySQL stores metadata and object keys, never photo bytes. Sessions are server-si
 - **D6** — Employee accounts are provisioned automatically at employee creation; Brevo emails an invitation with a temporary password. No self-service invite portal in the demo.
 - **D7** — The corrections ("Lupa Absen") flow includes HR decision endpoints (`GET /api/attendance/corrections`, `PATCH /api/attendance/corrections/:id`), which the frontend mock does not have yet; the backend contract completes the feature.
 - **D8** — `employee_code` is dropped entirely (owner decision, 2026-12-11): no column in `employees`, no field in the frontend contract. Employees are identified by name and email in the HR UI; attendance-list search matches name only.
+- **D9** — Microservices split mandated by the company (2026-12-11): `api-gateway` + `auth-service`, `hr-service`, `attendance-service`; leave-, media-, and notification-services are extracted in later phases. Supersedes the v0.3 "modular monolith" ruling. Message brokers remain excluded.
+- **D10** — Monorepo (pnpm workspaces) with a shared package for contract types, the error envelope, and `Asia/Jakarta` time helpers.
+- **D11** — The api-gateway terminates the frontend contract and verifies sessions by introspecting auth-service (short-TTL cache); downstream services trust only gateway-issued `X-User-Id`/`X-Company-Id`/`X-Role` headers on the private network.
+- **D12** — One shared MySQL database with a single-writer rule (owner decision, 2026-12-11, revising the initial database-per-service ruling): all services point at the same database; each service writes only its own tables, enforced by per-service MySQL users; FKs are kept for integrity (RESTRICT across service boundaries); cross-domain mutations flow only through service APIs.

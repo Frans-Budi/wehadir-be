@@ -15,10 +15,14 @@
 
 ## 1. Ownership Split
 
-| Table | Owner | Note |
+| Tables | Service owner (write) | Note |
 |---|---|---|
-| `user`, `session`, `account`, `verification` | **Better Auth** | Shape follows Better Auth's core schema + `additionalFields` on `user`. Managed by `better-auth` (sessions, credentials, OTP). Do not hand-edit semantics; extensions go through the auth config. |
-| `companies`, `employees`, `attendance`, `leave_requests`, `attendance_corrections`, `audit_events` | **Application (Prisma)** | Domain tables owned by services in this repository. |
+| `user`, `session`, `account`, `verification` | **auth-service** | Shape follows Better Auth's core schema + `additionalFields` on `user`. Managed by `better-auth` (sessions, credentials, OTP). Do not hand-edit semantics; extensions go through the auth config. |
+| `companies`, `employees` | **hr-service** | Company settings and the employee master. |
+| `attendance`, `attendance_corrections`, `leave_requests` | **attendance-service** | `leave_requests` moves to `leave-service` in phase 4. |
+| `audit_events` | **all services (insert-only)** | Each service appends its own events; no updates, no deletes. |
+
+The database is **shared** (PRD D12 / architecture D15, single-writer): one MySQL database for all services. Write ownership is enforced by per-service MySQL users (`svc_auth`, `svc_hr`, `svc_attendance`) whose grants cover only the tables above; the documented read-only exception is attendance-service reading `companies` for the work policy. FKs across service boundaries stay in place but are `RESTRICT`, never `CASCADE` — deletion order is orchestrated by hr-service.
 
 ## 2. Diagram
 
@@ -355,28 +359,28 @@ erDiagram
 - `role = 'employee'` requires `employee_id` (and thus `company_id`).
 - `role = 'hr_admin'` keeps `employee_id = NULL`; `company_id` is set at registration verification.
 - `user.employee_id` is unique → one login per employee.
-- Employees without logins can exist transiently (created before invitation delivery), but the invite flow provisions the account in the same transaction as employee creation (D6).
+- Employees without logins can exist transiently (created before invitation delivery); the invite flow provisions the account immediately after employee creation (hr-service → auth-service, D6). A provisioning failure is retried/compensated idempotently — there is no cross-service transaction.
 - Between `POST /api/auth/register` and successful verification, a user row exists with `email_verified = false`, `company_id = NULL`, `role = 'hr_admin'` (pre-assigned). Unverified users cannot sign in (`requireEmailVerification`). Expired unverified registrations are harmless until a cleanup job (optional) removes them.
 
 ### 5.3 Status and Login State
 
-- For employee accounts, `employees.status = 'inactive'` ⇒ `user.is_active = false` and all of that user's sessions are deleted in the same service transaction; reactivation restores login eligibility but never old sessions.
+- For employee accounts, `employees.status = 'inactive'` ⇒ hr-service calls auth-service, which sets `user.is_active = false` and deletes that user's sessions in one auth-service transaction; reactivation restores login eligibility but never old sessions.
 - `employees.status = 'active'` ⇒ `user.is_active = true`.
 - HR users are independent of employee status.
-- Hard delete removes the employee, the linked user + sessions, and (by FK cascade) attendance, leaves, and corrections; Cloudinary objects are deleted best-effort after the DB commit.
+- Hard delete is orchestrated by hr-service in order: attendance-service removes corrections, leaves, and attendance rows; auth-service removes the user + sessions; hr-service removes the employee row last. FKs across service boundaries are RESTRICT (no cascade across services). Cloudinary objects are deleted best-effort after the DB commit.
 
 ### 5.4 Email Model
 
 - `user.email` is globally unique (Better Auth) and is the login lookup.
-- `employees.email` is unique per company. When an employee has a linked login, HR edits keep `user.email` in sync with `employees.email` in one transaction; a conflict returns 409 and rolls back.
-- Company registration and employee creation both reject emails that exist anywhere in `user` (global identity space). The mock's slightly looser per-company employee-email check is intentionally tightened.
+- `employees.email` is unique per company. When an employee has a linked login, HR edits propagate `employees.email` to `user.email` via auth-service; a conflict returns 409 and hr-service rolls back its own change.
+- Company registration and employee creation both reject emails that exist anywhere in `user` (global identity space). The mock's slightly looser per-company employee-email check is intentionally tightened. hr-service checks global email existence via an auth-service internal lookup (single-writer: hr-service does not read `user` directly).
 - `user.email_verified` gates login for self-registered owners; invited employees are created `email_verified = true` (HR vouched, password delivered to the same address).
 
 ### 5.5 Email Verification (Registration) Model
 
 - Registration (`POST /api/auth/register`) creates the user and triggers the emailOTP plugin: a 4-digit OTP is stored in `verification` (hashed) with a 10-minute expiry and sent via Brevo. The API returns only `{ verificationId, email, expiresAt }` (the mock's `demoCode` must never exist in real mode).
 - `POST /api/auth/resend-verification` rotates the OTP for the same email.
-- `POST /api/auth/verify-email` verifies the OTP, flips `email_verified`, creates the company, links the user (`company_id`, `role = 'hr_admin'`), and starts a session (auto sign-in after verification).
+- `POST /api/auth/verify-email` verifies the OTP, flips `email_verified`, then calls hr-service `ensureCompany(userId)` (idempotent) to create the company; auth-service then links the user (`company_id`, `role = 'hr_admin'` on the `user` table) and starts a session (auto sign-in after verification).
 
 ## 6. Indexes and Constraints
 

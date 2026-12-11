@@ -4,9 +4,11 @@ Backend API untuk demo absensi karyawan WFH perusahaan (multi-company): registra
 
 Dibangun dengan **Next.js 16 App Router** (route handlers), **Better Auth**, **Prisma 7**, **MySQL 8.4** (Docker Compose), **Brevo** (email), dan **Cloudinary** (penyimpanan foto privat). Frontend ada di repo terpisah `absensi-wfh-frontend`.
 
+**Arsitektur (D12, 2026-12-11):** sesuai mandat perusahaan, backend dipecah menjadi microservices — `api-gateway` + `auth-service`, `hr-service`, `attendance-service` — dalam **monorepo** (pnpm workspaces, `packages/shared` untuk kontrak/tipe). Migrasi dilakukan bertahap (strangler): repo ini berjalan sebagai satu app sampai carve pertama dimulai. Rincian di `docs/architecture.md` §3 dan `docs/prd/prd.md` D9–D12.
+
 | Dokumen | Isi |
 |---|---|
-| [docs/prd/prd.md](docs/prd/prd.md) | PRD v0.3 — scope, flows, kontrak error |
+| [docs/prd/prd.md](docs/prd/prd.md) | PRD v0.4 — scope, flows, kontrak error, keputusan microservices |
 | [docs/prd/erd.md](docs/prd/erd.md) | ERD v2.0 — tabel Better Auth + domain, invariant, index |
 | [docs/architecture.md](docs/architecture.md) | Keputusan stack, diagram, runbook, rencana testing |
 
@@ -86,6 +88,6 @@ docs/                   # PRD, ERD, architecture
 
 ## Status implementasi
 
-Selesai di tahap ini: dokumen (PRD/ERD/architecture), Docker MySQL, Prisma schema + migrasi awal, seed, lib layer (env/prisma/auth/session/http/time/audit/mail/storage), dan health endpoint.
+Selesai di tahap ini: dokumen (PRD v0.4/ERD/architecture — termasuk keputusan microservices D12–D16), Docker MySQL, Prisma schema + migrasi awal, seed, lib layer (env/prisma/auth/session/http/time/audit/mail/storage), dan health endpoint.
 
 Belum: route handlers kontrak (`/api/auth/*`, `/api/employees`, `/api/attendance`, `/api/leaves`, `/api/company`) — urutan dan rencananya ada di `docs/architecture.md` §3 dan §10. Better Auth sudah terverifikasi bekerja dengan seed (login native teruji: 200/401 sesuai kredensial).
