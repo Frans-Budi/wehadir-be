@@ -4,6 +4,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required (svc_hr user)"),
 
   AUTH_SERVICE_URL: z.string().min(1).default("http://localhost:4001"),
+  ATTENDANCE_SERVICE_URL: z.string().min(1).default("http://localhost:4003"),
 
   INTERNAL_API_TOKEN: z.string().optional(),
 });

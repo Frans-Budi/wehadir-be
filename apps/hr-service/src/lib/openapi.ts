@@ -306,6 +306,37 @@ registry.registerPath({
   },
 });
 
+registry.registerPath({
+  method: "get",
+  path: "/api/internal/companies/{companyId}/employees",
+  tags: ["Internal"],
+  summary: "Roster karyawan untuk attendance-service (server-to-server)",
+  description:
+    "Dipanggil attendance-service untuk nama karyawan & rollup harian (cached ≤30 s di caller). " +
+    "attendance-service tidak punya grant ke tabel `employees` (single-writer, erd §1). Tidak untuk publik.",
+  security: [{ internalToken: [] }],
+  request: {
+    params: z.object({
+      companyId: z.string().openapi({ description: "ID perusahaan.", param: { in: "path" } }),
+    }),
+  },
+  responses: {
+    "200": jsonContent(
+      z.object({
+        items: z.array(
+          z.object({
+            id: z.string(),
+            fullName: z.string(),
+            email: z.email(),
+            status: z.enum(["active", "inactive"]),
+          }),
+        ),
+      }),
+    ),
+    "401": errorResponses["401"],
+  },
+});
+
 /* ------------------------------------------------------------------ */
 /* Document builder                                                     */
 /* ------------------------------------------------------------------ */

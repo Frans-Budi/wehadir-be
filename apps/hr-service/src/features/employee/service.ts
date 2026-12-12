@@ -15,6 +15,7 @@ import {
   authUserByEmployeeId,
   authUserExists,
 } from "./auth-client";
+import { attendancePurgeEmployeeRecords } from "./attendance-client";
 import { employeeListQuerySchema, employeeSchema, employeeUpdateSchema } from "./schemas";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -286,11 +287,7 @@ export async function deleteEmployeeService(
 
   const linkedUserId = await authUserByEmployeeId(existing.id);
 
-  await prisma.$transaction([
-    prisma.attendanceCorrection.deleteMany({ where: { employeeId: existing.id } }),
-    prisma.leaveRequest.deleteMany({ where: { employeeId: existing.id } }),
-    prisma.attendance.deleteMany({ where: { employeeId: existing.id } }),
-  ]);
+  await attendancePurgeEmployeeRecords(existing.id);
 
   if (linkedUserId) {
     await authDeleteUser(linkedUserId);
