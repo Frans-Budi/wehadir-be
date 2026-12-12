@@ -15,7 +15,7 @@ import {
   authUserByEmployeeId,
   authUserExists,
 } from "./auth-client";
-import { employeeListQuerySchema, employeeSchema } from "./schemas";
+import { employeeListQuerySchema, employeeSchema, employeeUpdateSchema } from "./schemas";
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -179,8 +179,7 @@ export async function updateEmployeeService(
   const companyId = requireCompanyId(user);
 
   const { employeeId } = await context.params;
-  const body = employeeSchema.parse(await readJsonBody(request));
-  const email = body.email.toLowerCase();
+  const body = employeeUpdateSchema.parse(await readJsonBody(request));
 
   const existing = await prisma.employee.findFirst({
     where: { id: employeeId, companyId },
@@ -190,11 +189,14 @@ export async function updateEmployeeService(
     throw new ApiError(404, "EMPLOYEE_NOT_FOUND", "Karyawan tidak ditemukan.");
   }
 
-  if (email !== existing.email) {
-    if (await authUserExists(email)) throw emailTakenError();
+  const nextEmail = body.email !== undefined ? body.email.toLowerCase() : undefined;
+
+  // Validasi email hanya bila field email dikirim DAN nilainya berubah.
+  if (nextEmail !== undefined && nextEmail !== existing.email) {
+    if (await authUserExists(nextEmail)) throw emailTakenError();
 
     const companyDuplicate = await prisma.employee.findFirst({
-      where: { companyId, email, id: { not: existing.id } },
+      where: { companyId, email: nextEmail, id: { not: existing.id } },
       select: { id: true },
     });
 
@@ -203,13 +205,16 @@ export async function updateEmployeeService(
 
   const linkedUserId = await authUserByEmployeeId(existing.id);
 
-  if (linkedUserId) {
+  // Sync ke login hanya field yang ikut dikirim (partial patch).
+  const authPatch = {
+    ...(body.fullName !== undefined ? { name: body.fullName } : {}),
+    ...(nextEmail !== undefined ? { email: nextEmail } : {}),
+    ...(body.status !== undefined ? { isActive: body.status === "active" } : {}),
+  };
+
+  if (linkedUserId && Object.keys(authPatch).length > 0) {
     try {
-      await authUpdateUser(linkedUserId, {
-        name: body.fullName,
-        email,
-        isActive: body.status === "active",
-      });
+      await authUpdateUser(linkedUserId, authPatch);
     } catch (error) {
       if (error instanceof ApiError && error.code === "EMAIL_EXISTS") throw emailTakenError();
 
@@ -229,7 +234,11 @@ export async function updateEmployeeService(
   try {
     updated = await prisma.employee.update({
       where: { id: existing.id },
-      data: { fullName: body.fullName, email, status: body.status },
+      data: {
+        ...(body.fullName !== undefined ? { fullName: body.fullName } : {}),
+        ...(nextEmail !== undefined ? { email: nextEmail } : {}),
+        ...(body.status !== undefined ? { status: body.status } : {}),
+      },
     });
   } catch (error) {
     // Compensation: restore the login to the pre-update state.
