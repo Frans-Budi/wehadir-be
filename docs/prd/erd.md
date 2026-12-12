@@ -436,7 +436,7 @@ Keys (public ids):
 
 - Uploads use `type: "authenticated"`; assets are not publicly listable or fetchable.
 - Delivery uses signed URLs with a ≤60-second TTL (token-based signed URLs), returned by `GET /api/attendance/:id/photo-url` as `{ url, expiresAt }`.
-- Upload pipeline: allowlist JPG/PNG → enforce 5 MiB → (Cloudinary strips EXIF by default) → store; the original filename is never used.
+- Upload pipeline: allowlist JPG/PNG → enforce 5 MiB → store (EXIF/GPS metadata kept as-is; Cloudinary only strips metadata on *transformed* delivery, and photo URLs deliver the original).
 - Deleting a DB row does not delete the object automatically; the hard-delete flow deletes objects best-effort after commit; a retention job is pending O2.
 
 ## 10. Migration and Seed
