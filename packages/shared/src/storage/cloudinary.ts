@@ -51,15 +51,9 @@ export const cloudinaryStorage: StorageAdapter = {
       type: "authenticated",
       secure: true,
       sign_url: true,
-      auth_token: {
-        ttl,
-      },
     });
 
-    return {
-      url,
-      expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
-    };
+    return { url, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() };
   },
 
   async remove(key: string): Promise<void> {

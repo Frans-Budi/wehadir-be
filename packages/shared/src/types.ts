@@ -59,3 +59,89 @@ export interface EmployeeSummary {
 export interface EmployeesResponse extends Paginated<EmployeeContract> {
   summary: EmployeeSummary;
 }
+
+export interface AttendanceRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  /** YYYY-MM-DD in Asia/Jakarta. */
+  workDate: string;
+  checkInAt: string;
+  photoUrl: string | null;
+  photoMime: string;
+  photoSize: number;
+  note?: string | null;
+  checkOutAt?: string | null;
+  checkOutNote?: string | null;
+  checkOutPhotoUrl?: string | null;
+}
+
+export interface AttendanceSummary {
+  total: number;
+  today: number;
+}
+
+export interface AttendanceResponse extends Paginated<AttendanceRecord> {
+  summary: AttendanceSummary;
+}
+export interface DailyAttendanceSummary {
+  date: string;
+  activeEmployees: number;
+  present: number;
+  late: number;
+  onLeave: number;
+  pendingLeave: number;
+  notCheckedIn: number;
+}
+
+export type AttendanceCorrectionType = "clock_in" | "clock_out";
+
+export type AttendanceCorrectionStatus = "pending" | "approved" | "rejected";
+
+export interface AttendanceCorrection {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  /** YYYY-MM-DD in Asia/Jakarta. */
+  workDate: string;
+  /** "HH:mm" WIB asserted by the employee. */
+  time: string;
+  type: AttendanceCorrectionType;
+  reason: string;
+  status: AttendanceCorrectionStatus;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export type LeaveType = "cuti" | "izin" | "sakit";
+
+export type LeaveDurationType = "day" | "hour";
+
+export type LeaveStatus = "pending" | "approved" | "rejected";
+
+export interface LeaveRequest {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  type: LeaveType;
+  durationType: LeaveDurationType;
+  status: LeaveStatus;
+  startDate: string;
+  endDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  reason: string;
+  attachmentUrl: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface LeaveSummary {
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface LeavesResponse extends Paginated<LeaveRequest> {
+  summary: LeaveSummary;
+}

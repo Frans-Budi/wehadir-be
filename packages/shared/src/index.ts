@@ -9,3 +9,4 @@ export * from "./rate-limit";
 export * from "./time";
 export * from "./types";
 export * from "./attendance/policy";
+export * from "./storage";
