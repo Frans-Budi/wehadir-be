@@ -6,12 +6,12 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   globalIgnores([
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
+    "**/.next/**",
+    "**/out/**",
+    "**/build/**",
+    "**/next-env.d.ts",
     // Generated Prisma client (Prisma 7 output).
-    "src/generated/**",
+    "packages/db/src/generated/**",
   ]),
 ]);
 

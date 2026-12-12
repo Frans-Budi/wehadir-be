@@ -1,0 +1,18 @@
+{
+  "name": "@wehadir/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@wehadir/shared": "*",
+    "next": "16.5.1",
+    "react": "^19",
+    "react-dom": "^19",
+    "zod": "^4"
+  }
+}

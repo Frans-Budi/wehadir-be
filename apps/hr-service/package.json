@@ -1,0 +1,19 @@
+{
+  "name": "@wehadir/hr-service",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 4002",
+    "build": "next build",
+    "start": "next start --port 4002",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@wehadir/db": "*",
+    "@wehadir/shared": "*",
+    "next": "16.5.1",
+    "react": "^19",
+    "react-dom": "^19",
+    "zod": "^4"
+  }
+}
