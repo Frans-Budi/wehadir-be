@@ -20,7 +20,7 @@ function baseLayout(title: string, bodyHtml: string): string {
     <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;">
       <h1 style="font-size:18px;margin:0 0 16px;">${title}</h1>
       ${bodyHtml}
-      <p style="font-size:12px;color:#6b7280;margin:24px 0 0;">Email otomatis dari Wehadir — mohon jangan dibalas.</p>
+      <p style="font-size:12px;color:#6b7280;margin:24px 0 0;">Email otomatis dari Wehadir, mohon jangan dibalas.</p>
     </div>
   </body>
 </html>`;
@@ -32,7 +32,10 @@ export function otpTemplate(otp: string, type: OtpType): Template {
 
   const bodyHtml = `
       <p style="font-size:14px;line-height:1.6;">Gunakan kode berikut untuk ${label.toLowerCase()} akun Wehadir Anda:</p>
-      <p style="font-size:32px;letter-spacing:8px;font-weight:700;color:#14B87A;margin:16px 0;">${otp}</p>
+      <div style="margin:16px 0;padding:20px 16px;background:#f4f6fa;border-radius:8px;text-align:center;-webkit-user-select:all;user-select:all;">
+        <span style="font-size:32px;letter-spacing:8px;font-weight:700;color:#14B87A;">${otp}</span>
+      </div>
+      <p style="margin:0 0 16px;font-size:12px;color:#6b7280;">Tips: ketuk blok kode di atas untuk menyeleksi seluruh kode, lalu salin.</p>
       <p style="font-size:13px;line-height:1.6;color:#374151;">Kode berlaku selama 10 menit. Jangan bagikan kode ini kepada siapa pun, termasuk rekan HR.</p>`;
 
   return {

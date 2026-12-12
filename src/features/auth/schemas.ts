@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const registerSchema = z.object({
+export const registerSchema = z.strictObject({
   companyName: z
     .string()
     .trim()
@@ -23,7 +23,7 @@ export const registerSchema = z.object({
     .max(72, "Password maksimal 72 karakter."),
 });
 
-export const verifyEmailSchema = z.object({
+export const verifyEmailSchema = z.strictObject({
   verificationId: z.string().trim().min(1, "ID verifikasi wajib diisi."),
   code: z
     .string()
@@ -31,16 +31,16 @@ export const verifyEmailSchema = z.object({
     .regex(/^\d{4}$/, "Masukkan 4 digit kode verifikasi."),
 });
 
-export const resendVerificationSchema = z.object({
+export const resendVerificationSchema = z.strictObject({
   verificationId: z.string().trim().min(1, "ID verifikasi wajib diisi."),
 });
 
-export const loginSchema = z.object({
+export const loginSchema = z.strictObject({
   email: z.email("Format email tidak valid.").trim().min(1, "Email wajib diisi."),
   password: z.string().min(1, "Password wajib diisi."),
 });
 
-export const profileSchema = z.object({
+export const profileSchema = z.strictObject({
   name: z
     .string()
     .trim()
