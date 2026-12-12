@@ -3,6 +3,7 @@ import { z } from "zod";
 const envSchema = z.object({
   AUTH_SERVICE_URL: z.string().min(1).default("http://localhost:4001"),
   HR_SERVICE_URL: z.string().min(1).default("http://localhost:4002"),
+  ATTENDANCE_SERVICE_URL: z.string().min(1).default("http://localhost:4003"),
 
   INTERNAL_API_TOKEN: z.string().optional(),
 });

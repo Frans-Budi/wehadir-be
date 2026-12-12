@@ -12,14 +12,18 @@ async function probe(origin: string): Promise<boolean> {
 }
 
 export async function GET() {
-  const [auth, hr] = await Promise.all([probe(env.AUTH_SERVICE_URL), probe(env.HR_SERVICE_URL)]);
+  const [auth, hr, attendance] = await Promise.all([
+    probe(env.AUTH_SERVICE_URL),
+    probe(env.HR_SERVICE_URL),
+    probe(env.ATTENDANCE_SERVICE_URL),
+  ]);
 
-  const healthy = auth && hr;
+  const healthy = auth && hr && attendance;
 
   return Response.json(
     {
       status: healthy ? "ok" : "degraded",
-      services: { auth, hr },
+      services: { auth, hr, attendance },
       service: "wehadir-gateway",
       time: new Date().toISOString(),
     },
