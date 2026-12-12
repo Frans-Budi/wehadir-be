@@ -1,0 +1,21 @@
+{
+  "name": "@wehadir/attendance-service",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 4003",
+    "build": "next build",
+    "start": "next start --port 4003",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.1.0",
+    "@scalar/nextjs-api-reference": "^0.12.29",
+    "@wehadir/db": "*",
+    "@wehadir/shared": "*",
+    "next": "16.5.1",
+    "react": "^19",
+    "react-dom": "^19",
+    "zod": "^4"
+  }
+}
