@@ -19,14 +19,11 @@ GRANT SELECT ON absensi.`companies` TO 'svc_auth'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON absensi.`companies` TO 'svc_hr'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON absensi.`employees` TO 'svc_hr'@'%';
 
-GRANT SELECT, DELETE ON absensi.`attendance` TO 'svc_hr'@'%';
-GRANT SELECT, DELETE ON absensi.`leave_requests` TO 'svc_hr'@'%';
-GRANT SELECT, DELETE ON absensi.`attendance_corrections` TO 'svc_hr'@'%';
-
--- attendance-service (future) owns: attendance, leave_requests, attendance_corrections
+-- attendance-service owns: attendance, leave_requests, attendance_corrections
 GRANT SELECT, INSERT, UPDATE, DELETE ON absensi.`attendance` TO 'svc_attendance'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON absensi.`leave_requests` TO 'svc_attendance'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON absensi.`attendance_corrections` TO 'svc_attendance'@'%';
+-- Read exception: work policy untuk window clock & aturan telat.
 GRANT SELECT ON absensi.`companies` TO 'svc_attendance'@'%';
 
 -- audit_events: insert for every service; SELECT for Prisma's create round-trip
