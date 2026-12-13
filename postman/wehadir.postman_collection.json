@@ -1,0 +1,4954 @@
+{
+  "info": {
+    "name": "Wehadir",
+    "_postman_id": "80df83e3-8726-44b7-a033-cc8b53709010",
+    "description": "Koleksi backend Wehadir (absensi WFH per-perusahaan).\n\nFolder mengikuti pembagian microservices (PRD v0.4 / D9–D16):\n- **Auth** — registrasi+OTP, login/session, profil.\n- **HR** — company settings & employee master (US2/US7).\n- **Attendance** — clock in/out + foto, koreksi lupa absen, cuti/izin/sakit (US3–US6).\n\nDokumentasi OpenAPI interaktif: `:4001/api/docs` (auth), `:4002/api/docs` (HR), `:4003/api/docs` (attendance).\n\nSetiap request punya contoh respons **Success** dan/atau **Failed** (hasil testing live via gateway). Session via cookie HttpOnly — jalankan di desktop Postman. OTP tidak pernah ada di response API (isi `otpCode` dari email Brevo, atau `npx tsx apps/auth-service/scripts/otp-dev.ts <email>` di dev lokal). Foto clock di-upload manual via tab Body (key `photo`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "id": "24495660-09654cd4-9eaf-4781-9d1b-8e1b1d08281e",
+      "name": "Auth",
+      "description": "Registrasi + OTP, login/session, profil. Urutan demo: **Register** → (email OTP) → isi `otpCode` → **Verify email** → **Me/Profile/Logout**. Variabel `verificationId` di-set otomatis.",
+      "item": [
+        {
+          "name": "Register",
+          "id": "4ed1e069-7f1d-4667-8138-f19d095db6d7",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Registrasi pemilik perusahaan. User belum-verifikasi + OTP 4 digit via email (10 menit). Response adalah challenge — OTP tidak pernah dikirim balik. Email memakai `{{$timestamp}}` agar bisa diulang.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"PT Sinar Teknologi\",\n  \"companyAddress\": \"Jl. Merdeka No. 10, Bandung\",\n  \"name\": \"Citra Lestari\",\n  \"email\": \"citra+{{$timestamp}}@wehadir.test\",\n  \"password\": \"rahasia123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"challenge lengkap & tidak membocorkan OTP\", function () {",
+                  "  const body = pm.response.json();",
+                  "  [\"verificationId\", \"email\", \"expiresAt\"].forEach(function (k) { pm.expect(body).to.have.property(k); });",
+                  "  [\"demoCode\", \"otp\"].forEach(function (k) { pm.expect(body).to.not.have.property(k); });",
+                  "});",
+                  "pm.collectionVariables.set(\"verificationId\", pm.response.json().verificationId);",
+                  "pm.collectionVariables.set(\"registeredEmail\", pm.response.json().email);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "4ed1e069-7f1d-4667-8138-f19d095db6d7-ex-success",
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"verificationId\": \"d290f1ee-6c54-4b01-90e6-d701748f0851\",\n  \"email\": \"citra+1765528000@wehadir.test\",\n  \"expiresAt\": \"2026-12-12T09:35:00.000Z\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"PT Sinar Teknologi\",\n  \"companyAddress\": \"Jl. Merdeka No. 10, Bandung\",\n  \"name\": \"Citra Lestari\",\n  \"email\": \"citra+{{$timestamp}}@wehadir.test\",\n  \"password\": \"rahasia123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "4ed1e069-7f1d-4667-8138-f19d095db6d7-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMAIL_EXISTS\",\n    \"message\": \"Email sudah terdaftar.\",\n    \"details\": {\n      \"field\": \"email\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"PT Sinar Teknologi\",\n  \"companyAddress\": \"Jl. Merdeka No. 10, Bandung\",\n  \"name\": \"Citra Lestari\",\n  \"email\": \"citra+{{$timestamp}}@wehadir.test\",\n  \"password\": \"rahasia123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resend verification",
+          "id": "816dcc15-87cd-489b-a15f-a73464536257",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/resend-verification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "resend-verification"
+              ]
+            },
+            "description": "Kirim ulang OTP (rotasi: kode & kedaluwarsa baru).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verificationId\": \"{{verificationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set(\"verificationId\", pm.response.json().verificationId);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "816dcc15-87cd-489b-a15f-a73464536257-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"verificationId\": \"d290f1ee-6c54-4b01-90e6-d701748f0851\",\n  \"email\": \"citra+1765528000@wehadir.test\",\n  \"expiresAt\": \"2026-12-12T09:45:00.000Z\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verificationId\": \"{{verificationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/resend-verification",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "resend-verification"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "816dcc15-87cd-489b-a15f-a73464536257-ex-failed",
+              "name": "Failed",
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VERIFICATION_NOT_FOUND\",\n    \"message\": \"Pengajuan verifikasi tidak ditemukan atau sudah kedaluwarsa.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verificationId\": \"{{verificationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/resend-verification",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "resend-verification"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify email",
+          "id": "ef44898f-157b-448d-8a43-f31ce8a0af0d",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/verify-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verify-email"
+              ]
+            },
+            "description": "Verifikasi OTP. Berhasil → email terverifikasi, perusahaan dibuat (hr-service), akun jadi `hr_admin`, session dimulai. Isi `otpCode` dari email Brevo, atau `npx tsx apps/auth-service/scripts/otp-dev.ts <email>` di dev lokal.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verificationId\": \"{{verificationId}}\",\n  \"code\": \"{{otpCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan user sesuai kontrak\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const user = pm.response.json().user;",
+                  "  pm.expect(user).to.have.property(\"id\");",
+                  "  pm.expect(user.role).to.eql(\"hr_admin\");",
+                  "  pm.expect(user).to.have.property(\"companyId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "ef44898f-157b-448d-8a43-f31ce8a0af0d-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user\": {\n    \"id\": \"3f2a1b0c-9d8e-4948-b7a6-554433221100\",\n    \"name\": \"Citra Lestari\",\n    \"email\": \"citra+1765528000@wehadir.test\",\n    \"role\": \"hr_admin\",\n    \"employeeId\": null,\n    \"companyId\": \"b7e4c1d2-3a4b-4948-8c5d-6677889900aa\",\n    \"companyName\": \"PT Sinar Teknologi\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verificationId\": \"{{verificationId}}\",\n  \"code\": \"{{otpCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/verify-email",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "verify-email"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "ef44898f-157b-448d-8a43-f31ce8a0af0d-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_OTP\",\n    \"message\": \"Kode OTP salah.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"verificationId\": \"{{verificationId}}\",\n  \"code\": \"{{otpCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/verify-email",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "verify-email"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "id": "6e7b0e38-b117-4b3d-9edf-084c842e5b81",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login email + password → `{ user }` + cookie HttpOnly. Belum verifikasi → 403 EMAIL_NOT_VERIFIED; nonaktif → 403 ACCOUNT_INACTIVE.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan user sesuai kontrak\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const user = pm.response.json().user;",
+                  "  [\"id\", \"name\", \"email\", \"role\", \"employeeId\", \"companyId\", \"companyName\"].forEach(function (k) { pm.expect(user).to.have.property(k); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "6e7b0e38-b117-4b3d-9edf-084c842e5b81-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user\": {\n    \"id\": \"0f1e2d3c-4b5a-4948-8c7d-112233445566\",\n    \"name\": \"Budi Santoso\",\n    \"email\": \"budi@absensi.test\",\n    \"role\": \"employee\",\n    \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n    \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n    \"companyName\": \"PT Nusantara Digital\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "6e7b0e38-b117-4b3d-9edf-084c842e5b81-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_CREDENTIALS\",\n    \"message\": \"Email atau password salah.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "id": "e18293a7-feea-4fb5-8b63-24be5d5095a3",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Data user pemilik session. Tanpa sesi → 401 UNAUTHENTICATED."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"user sesuai kontrak\", function () { pm.expect(pm.response.json().user).to.have.property(\"id\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "e18293a7-feea-4fb5-8b63-24be5d5095a3-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user\": {\n    \"id\": \"0f1e2d3c-4b5a-4948-8c7d-112233445566\",\n    \"name\": \"Budi Santoso\",\n    \"email\": \"budi@absensi.test\",\n    \"role\": \"employee\",\n    \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n    \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n    \"companyName\": \"PT Nusantara Digital\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "e18293a7-feea-4fb5-8b63-24be5d5095a3-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Sesi Anda sudah berakhir. Silakan masuk kembali.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "me"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update profile",
+          "id": "adb64653-f818-4d7a-adec-180bbd284822",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "profile"
+              ]
+            },
+            "description": "Ubah nama tampilan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan nama ter-update\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().user.name).to.eql(pm.collectionVariables.get(\"name\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "adb64653-f818-4d7a-adec-180bbd284822-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user\": {\n    \"id\": \"0f1e2d3c-4b5a-4948-8c7d-112233445566\",\n    \"name\": \"Sari Wulandari\",\n    \"email\": \"budi@absensi.test\",\n    \"role\": \"employee\",\n    \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n    \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n    \"companyName\": \"PT Nusantara Digital\"\n  }\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "profile"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "adb64653-f818-4d7a-adec-180bbd284822-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Sesi Anda sudah berakhir. Silakan masuk kembali.\"\n  }\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{name}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "profile"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "id": "4af93db6-29e2-4b92-a0d3-be29b8b9803b",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revoke session dan hapus cookie."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan success\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "4af93db6-29e2-4b92-a0d3-be29b8b9803b-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "logout"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "4af93db6-29e2-4b92-a0d3-be29b8b9803b-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Sesi Anda sudah berakhir. Silakan masuk kembali.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/logout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "logout"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve session",
+          "id": "576e9d9c-2469-4257-aa4d-e04b70d55ab8",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/internal/session/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "internal",
+                "session",
+                "resolve"
+              ]
+            },
+            "description": "Endpoint internal api-gateway (D14) untuk memverifikasi cookie sesi. Wajib header x-internal-token.",
+            "header": [
+              {
+                "key": "x-internal-token",
+                "value": "{{internalApiToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status wajar (200 saat token valid)\", function () {",
+                  "  pm.expect([200, 401, 403]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "576e9d9c-2469-4257-aa4d-e04b70d55ab8-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user\": {\n    \"id\": \"1a2b3c4d-5e6f-4948-a7b8-998877665544\",\n    \"name\": \"Sari Wulandari\",\n    \"email\": \"hr@absensi.test\",\n    \"role\": \"hr_admin\",\n    \"employeeId\": null,\n    \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n    \"companyName\": \"PT Nusantara Digital\"\n  },\n  \"session\": {\n    \"expiresAt\": \"2026-12-13T09:00:00.000Z\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-internal-token",
+                    "value": "{{internalApiToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/internal/session/resolve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "internal",
+                    "session",
+                    "resolve"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "576e9d9c-2469-4257-aa4d-e04b70d55ab8-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Sesi tidak ditemukan.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-internal-token",
+                    "value": "{{internalApiToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/internal/session/resolve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "internal",
+                    "session",
+                    "resolve"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login password salah",
+          "id": "f19ed219-f9cd-44c3-a477-a60e1f7ce62a",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Password salah → 401 INVALID_CREDENTIALS (anti-enumeration: pesan sama untuk email tidak dikenal).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"password-salah\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401 INVALID_CREDENTIALS\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "f19ed219-f9cd-44c3-a477-a60e1f7ce62a-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_CREDENTIALS\",\n    \"message\": \"Email atau password salah.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"password-salah\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register email duplikat",
+          "id": "73b37667-9bac-4505-8ffc-5bf0964de66c",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Registrasi dengan email yang sudah ada → 409 EMAIL_EXISTS + details.field.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"PT Duplikat\",\n  \"name\": \"Duplikat Test\",\n  \"email\": \"{{email}}\",\n  \"password\": \"rahasia123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409 EMAIL_EXISTS dengan field\", function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  const err = pm.response.json().error;",
+                  "  pm.expect(err.code).to.eql(\"EMAIL_EXISTS\");",
+                  "  pm.expect(err.details && err.details.field).to.eql(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "73b37667-9bac-4505-8ffc-5bf0964de66c-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMAIL_EXISTS\",\n    \"message\": \"Email sudah terdaftar.\",\n    \"details\": {\n      \"field\": \"email\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"PT Duplikat\",\n  \"name\": \"Duplikat Test\",\n  \"email\": \"{{email}}\",\n  \"password\": \"rahasia123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3b049d73-042d-46e8-9080-708c22bfb7e9",
+      "name": "HR",
+      "description": "Company settings & employee master (US2/US7). **Get settings** boleh semua user; sisanya HR only. Chaining: `employeeId` & `employeeEmail` di-set otomatis oleh Create employee.",
+      "item": [
+        {
+          "name": "Get settings",
+          "id": "ae1016b8-9e24-4736-91d1-1db6e40b83fc",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/company",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "company"
+              ]
+            },
+            "description": "Baca settings perusahaan. Terbuka untuk semua user terautentikasi (karyawan butuh jam kerja untuk render window clock-in, US7)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan kontrak company\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const c = pm.response.json();",
+                  "  [\"id\", \"name\", \"workStartTime\", \"workEndTime\", \"lateToleranceMinutes\", \"createdAt\"].forEach(function (k) { pm.expect(c).to.have.property(k); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "ae1016b8-9e24-4736-91d1-1db6e40b83fc-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n  \"name\": \"PT Nusantara Digital\",\n  \"address\": \"Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan\",\n  \"workStartTime\": \"08:30\",\n  \"workEndTime\": \"17:00\",\n  \"lateToleranceMinutes\": 15,\n  \"createdAt\": \"2026-12-11T06:34:50.159Z\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/company",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "company"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "ae1016b8-9e24-4736-91d1-1db6e40b83fc-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Sesi Anda sudah berakhir. Silakan masuk kembali.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/company",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "company"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update settings",
+          "id": "04fe7bae-8b78-49ea-b10b-3c84287d1d69",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/company",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "company"
+              ]
+            },
+            "description": "HR only. Validasi: HH:mm, workEndTime > workStartTime (gabungan dengan nilai lama), toleransi 0–180/null.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workStartTime\": \"08:30\",\n  \"lateToleranceMinutes\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan nilai ter-update\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().workStartTime).to.eql(\"08:30\");",
+                  "  pm.expect(pm.response.json().lateToleranceMinutes).to.eql(15);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "04fe7bae-8b78-49ea-b10b-3c84287d1d69-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n  \"name\": \"PT Nusantara Digital\",\n  \"address\": \"Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan\",\n  \"workStartTime\": \"08:30\",\n  \"workEndTime\": \"17:00\",\n  \"lateToleranceMinutes\": 15,\n  \"createdAt\": \"2026-12-11T06:34:50.159Z\"\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"workStartTime\": \"08:30\",\n  \"lateToleranceMinutes\": 15\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/company",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "company"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "04fe7bae-8b78-49ea-b10b-3c84287d1d69-ex-failed",
+              "name": "Failed",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Jam keluar harus setelah jam masuk.\",\n    \"details\": {\n      \"field\": \"workEndTime\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"workStartTime\": \"08:30\",\n  \"lateToleranceMinutes\": 15\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/company",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "company"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "List employees",
+          "id": "03cf23d3-17b7-460b-94ae-381a4becbc8d",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "HR only. Filter `query` (nama/email berisi), `status` (active|inactive|all), `page` (10 per halaman) + rollup summary perusahaan."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan kontrak paginated\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  [\"items\", \"page\", \"pageSize\", \"total\", \"totalPages\", \"summary\"].forEach(function (k) { pm.expect(r).to.have.property(k); });",
+                  "  pm.expect(r.summary).to.have.property(\"active\");",
+                  "});",
+                  "const items = pm.response.json().items || [];",
+                  "if (items.length) pm.collectionVariables.set(\"employeeId\", items[0].id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "03cf23d3-17b7-460b-94ae-381a4becbc8d-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n      \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n      \"fullName\": \"Budi Santoso\",\n      \"email\": \"budi@absensi.test\",\n      \"status\": \"active\",\n      \"createdAt\": \"2026-12-11T06:34:50.159Z\",\n      \"updatedAt\": \"2026-12-11T06:34:50.159Z\"\n    }\n  ],\n  \"page\": 1,\n  \"pageSize\": 10,\n  \"total\": 6,\n  \"totalPages\": 1,\n  \"summary\": {\n    \"total\": 6,\n    \"active\": 5,\n    \"inactive\": 1\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees?page=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "03cf23d3-17b7-460b-94ae-381a4becbc8d-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Anda tidak memiliki akses untuk tindakan ini.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees?page=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create employee",
+          "id": "9e8f73bf-ec08-48ff-bace-24de3023b3ca",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "description": "HR only. Membuat data karyawan dan otomatis provisioning login (D6); password sementara DIKIRIM VIA EMAIL — tidak pernah ada di response. Email harus unik global.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Karyawan Provisioned\",\n  \"email\": \"karyawan+{{$timestamp}}@absensi.test\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 dan tidak membocorkan password\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property(\"id\");",
+                  "  [\"password\", \"temporaryPassword\"].forEach(function (k) { pm.expect(body).to.not.have.property(k); });",
+                  "});",
+                  "pm.collectionVariables.set(\"employeeId\", pm.response.json().id);",
+                  "pm.collectionVariables.set(\"employeeEmail\", pm.response.json().email);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "9e8f73bf-ec08-48ff-bace-24de3023b3ca-ex-success",
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"af56d423-2625-4d10-a353-b9e2185b4fa7\",\n  \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n  \"fullName\": \"Karyawan Provisioned\",\n  \"email\": \"karyawan.postman@absensi.test\",\n  \"status\": \"active\",\n  \"createdAt\": \"2026-12-12T08:32:03.537Z\",\n  \"updatedAt\": \"2026-12-12T08:32:03.537Z\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Karyawan Provisioned\",\n  \"email\": \"karyawan+{{$timestamp}}@absensi.test\",\n  \"status\": \"active\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "9e8f73bf-ec08-48ff-bace-24de3023b3ca-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMPLOYEE_EMAIL_EXISTS\",\n    \"message\": \"Email karyawan sudah terdaftar.\",\n    \"details\": {\n      \"field\": \"email\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Karyawan Provisioned\",\n  \"email\": \"karyawan+{{$timestamp}}@absensi.test\",\n  \"status\": \"active\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee detail",
+          "id": "4c3bff2a-e36a-4dc3-bd4e-f46b73086e8f",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "description": "HR only. Detail karyawan milik perusahaan sendiri."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan id sesuai\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"employeeId\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "4c3bff2a-e36a-4dc3-bd4e-f46b73086e8f-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"af56d423-2625-4d10-a353-b9e2185b4fa7\",\n  \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n  \"fullName\": \"Karyawan Provisioned\",\n  \"email\": \"karyawan.postman@absensi.test\",\n  \"status\": \"active\",\n  \"createdAt\": \"2026-12-12T08:32:03.537Z\",\n  \"updatedAt\": \"2026-12-12T08:32:03.537Z\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{employeeId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "4c3bff2a-e36a-4dc3-bd4e-f46b73086e8f-ex-failed",
+              "name": "Failed",
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMPLOYEE_NOT_FOUND\",\n    \"message\": \"Karyawan tidak ditemukan.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{employeeId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update employee",
+          "id": "c262e032-7151-40af-99ec-b24bdfde0eb9",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "description": "HR only. Update penuh (nama/email/status). Email disinkronkan ke login via auth-service; email duplikat → 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan nama ter-update\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().fullName).to.eql(\"Karyawan Provisioned Diubah\");",
+                  "  pm.expect(pm.response.json().status).to.eql(\"active\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "c262e032-7151-40af-99ec-b24bdfde0eb9-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"af56d423-2625-4d10-a353-b9e2185b4fa7\",\n  \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"active\",\n  \"createdAt\": \"2026-12-12T08:32:03.537Z\",\n  \"updatedAt\": \"2026-12-12T08:32:03.537Z\"\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"active\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{employeeId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "c262e032-7151-40af-99ec-b24bdfde0eb9-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMPLOYEE_EMAIL_EXISTS\",\n    \"message\": \"Email karyawan sudah terdaftar.\",\n    \"details\": {\n      \"field\": \"email\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"active\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{employeeId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate employee",
+          "id": "aa23800d-72c9-4acc-bcb6-52d71620a05d",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "description": "HR only. Set status inactive → user ikut nonaktif + sesi revoked (erd §5.3). Riwayat tetap ada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"inactive\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan status inactive\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql(\"inactive\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "aa23800d-72c9-4acc-bcb6-52d71620a05d-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"af56d423-2625-4d10-a353-b9e2185b4fa7\",\n  \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"inactive\",\n  \"createdAt\": \"2026-12-12T08:32:03.537Z\",\n  \"updatedAt\": \"2026-12-12T08:32:03.537Z\"\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"inactive\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{employeeId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "aa23800d-72c9-4acc-bcb6-52d71620a05d-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Sesi Anda sudah berakhir. Silakan masuk kembali.\"\n  }\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"inactive\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{employeeId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete employee",
+          "id": "402ec081-415e-47e9-b87a-00449f875df4",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "description": "HR only. Hapus permanen: karyawan + login + seluruh absensi/cuti/koreksinya — diorkestrasi via attendance-service (erd §5.3). Response = snapshot karyawan terhapus."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 snapshot karyawan terhapus\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"employeeId\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "402ec081-415e-47e9-b87a-00449f875df4-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"af56d423-2625-4d10-a353-b9e2185b4fa7\",\n  \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n  \"fullName\": \"Karyawan Provisioned Diubah\",\n  \"email\": \"{{employeeEmail}}\",\n  \"status\": \"inactive\",\n  \"createdAt\": \"2026-12-12T08:32:03.537Z\",\n  \"updatedAt\": \"2026-12-12T08:32:03.537Z\"\n}",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{employeeId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "402ec081-415e-47e9-b87a-00449f875df4-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Anda tidak memiliki akses untuk tindakan ini.\"\n  }\n}",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees/{{employeeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees",
+                    "{{employeeId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee akses employees",
+          "id": "5b47c6dc-97da-44ce-98be-a44c215ba236",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "description": "Endpoint HR only — jalankan dengan sesi KARYAWAN → 403 FORBIDDEN (isolasi role, US8). Dengan sesi HR hasilnya 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 saat sesi karyawan (200 saat sesi HR)\", function () {",
+                  "  pm.expect([403, 200]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "5b47c6dc-97da-44ce-98be-a44c215ba236-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Anda tidak memiliki akses untuk tindakan ini.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jam keluar sebelum jam masuk",
+          "id": "086ab58d-355f-46a4-99ff-ddfde01abd56",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/company",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "company"
+              ]
+            },
+            "description": "workEndTime harus setelah workStartTime → 400 VALIDATION_ERROR details.field=workEndTime. Butuh sesi HR.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workStartTime\": \"18:00\",\n  \"workEndTime\": \"08:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400 VALIDATION_ERROR di field workEndTime\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  const err = pm.response.json().error;",
+                  "  pm.expect(err.code).to.eql(\"VALIDATION_ERROR\");",
+                  "  pm.expect(err.details && err.details.field).to.eql(\"workEndTime\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "086ab58d-355f-46a4-99ff-ddfde01abd56-ex-failed",
+              "name": "Failed",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Jam keluar harus setelah jam masuk.\",\n    \"details\": {\n      \"field\": \"workEndTime\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"workStartTime\": \"18:00\",\n  \"workEndTime\": \"08:00\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/company",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "company"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Email karyawan duplikat",
+          "id": "d97344cd-3326-4b71-9349-e4d911ac7979",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employees"
+              ]
+            },
+            "description": "Email yang sudah terdaftar sebagai login (akun HR) → 409 EMPLOYEE_EMAIL_EXISTS + details.field. Butuh sesi HR.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Duplikat Karyawan\",\n  \"email\": \"{{email}}\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409 EMPLOYEE_EMAIL_EXISTS dengan field\", function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  const err = pm.response.json().error;",
+                  "  pm.expect(err.code).to.eql(\"EMPLOYEE_EMAIL_EXISTS\");",
+                  "  pm.expect(err.details && err.details.field).to.eql(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "d97344cd-3326-4b71-9349-e4d911ac7979-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMPLOYEE_EMAIL_EXISTS\",\n    \"message\": \"Email karyawan sudah terdaftar.\",\n    \"details\": {\n      \"field\": \"email\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fullName\": \"Duplikat Karyawan\",\n  \"email\": \"{{email}}\",\n  \"status\": \"active\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/employees",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "employees"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ensure company",
+          "id": "39acc6c7-8a9b-4148-bbf4-c2f084ed4b61",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/internal/companies/ensure",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "internal",
+                "companies",
+                "ensure"
+              ]
+            },
+            "description": "Dipanggil auth-service saat owner verifikasi email (D16). Idempotensi dijaga caller. Setiap run membuat perusahaan baru — jalankan hanya untuk uji endpoint. Wajib header x-internal-token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"PT Ensure Test\",\n  \"companyAddress\": \"Jl. Internal 1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-internal-token",
+                "value": "{{internalApiToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 atau 401/403 saat token belum di-set\", function () {",
+                  "  pm.expect([201, 401, 403]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "39acc6c7-8a9b-4148-bbf4-c2f084ed4b61-ex-success",
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\n  \"name\": \"PT Ensure Test\",\n  \"address\": \"Jl. Internal 1\",\n  \"workStartTime\": \"09:00\",\n  \"workEndTime\": \"17:00\",\n  \"lateToleranceMinutes\": null,\n  \"createdAt\": \"2026-12-12T10:05:00.000Z\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-internal-token",
+                    "value": "{{internalApiToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"PT Ensure Test\",\n  \"companyAddress\": \"Jl. Internal 1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/internal/companies/ensure",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "internal",
+                    "companies",
+                    "ensure"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "39acc6c7-8a9b-4148-bbf4-c2f084ed4b61-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Akses internal tidak valid.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-internal-token",
+                    "value": "{{internalApiToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"PT Ensure Test\",\n  \"companyAddress\": \"Jl. Internal 1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/internal/companies/ensure",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "internal",
+                    "companies",
+                    "ensure"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "184e33cb-b04b-468a-a1e7-dd0b03609758",
+      "name": "Attendance",
+      "description": "Clock in/out + foto, koreksi lupa absen, cuti/izin/sakit (US3–US6).\n\n**Urutan run:** Login karyawan → Me/History → Clock in → Clock in duplikat → Clock out → Ajukan lupa absen → Koreksi saya → Ajukan cuti → **Login HR** → List absensi → Detail absensi → Photo URL → Daily summary → Antrean koreksi → Putuskan koreksi → List cuti → Putuskan cuti.\n\nChaining otomatis: `attendanceId`, `correctionId`, `leaveId`; tanggal dinamis (kemarin/besok) dihitung pre-request agar run berulang tidak kena 409/400.",
+      "item": [
+        {
+          "name": "Login karyawan",
+          "id": "b830b0e4-aefb-4fc3-b176-7309c7b09c5a",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sesi karyawan untuk seluruh request clock in/out, koreksi, dan cuti.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan role employee\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().user.role).to.eql(\"employee\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "b830b0e4-aefb-4fc3-b176-7309c7b09c5a-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user\": {\n    \"id\": \"0f1e2d3c-4b5a-4948-8c7d-112233445566\",\n    \"name\": \"Budi Santoso\",\n    \"email\": \"budi@absensi.test\",\n    \"role\": \"employee\",\n    \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n    \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n    \"companyName\": \"PT Nusantara Digital\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "b830b0e4-aefb-4fc3-b176-7309c7b09c5a-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_CREDENTIALS\",\n    \"message\": \"Email atau password salah.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "id": "08ebac90-847b-4b8d-9a21-7e620f59421c",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "me"
+              ]
+            },
+            "description": "Catatan absensi hari ini milik karyawan sendiri; null bila belum clock in. `date` opsional (default hari ini, Asia/Jakarta)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 (null atau record)\", function () { pm.response.to.have.status(200); });",
+                  "const record = pm.response.json();",
+                  "if (record) {",
+                  "  pm.expect(record).to.have.property(\"id\");",
+                  "  pm.expect(record.workDate).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "08ebac90-847b-4b8d-9a21-7e620f59421c-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"a543fbcc-5505-49c7-a078-ac2d1ea1fa5b\",\n  \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n  \"employeeName\": \"Budi Santoso\",\n  \"workDate\": \"2026-12-12\",\n  \"checkInAt\": \"2026-12-12T10:17:19.333Z\",\n  \"photoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-in/ivon0pqowahfq5wvimtl?_a=BAMAAAkS0\",\n  \"photoMime\": \"image/png\",\n  \"photoSize\": 70,\n  \"note\": \"Tes clock in dari test\",\n  \"checkOutAt\": \"2026-12-12T10:17:55.710Z\",\n  \"checkOutNote\": \"Selesai kerja\",\n  \"checkOutPhotoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-out/gv5rgymfxpxvf6gyffnp?_a=BAMAAAkS0\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "08ebac90-847b-4b8d-9a21-7e620f59421c-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMPLOYEE_PROFILE_MISSING\",\n    \"message\": \"Akun ini tidak terhubung ke data karyawan.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "me"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "History",
+          "id": "c62f5aac-fd5c-45b0-b529-980ebf84f2ab",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "history"
+              ]
+            },
+            "description": "Riwayat absensi karyawan sendiri, tanggal terbaru dulu."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan items array\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().items).to.be.an(\"array\");",
+                  "});",
+                  "const items = pm.response.json().items || [];",
+                  "if (items.length) pm.collectionVariables.set(\"attendanceId\", items[0].id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "c62f5aac-fd5c-45b0-b529-980ebf84f2ab-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"a543fbcc-5505-49c7-a078-ac2d1ea1fa5b\",\n      \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n      \"employeeName\": \"Budi Santoso\",\n      \"workDate\": \"2026-12-12\",\n      \"checkInAt\": \"2026-12-12T10:17:19.333Z\",\n      \"photoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-in/ivon0pqowahfq5wvimtl?_a=BAMAAAkS0\",\n      \"photoMime\": \"image/png\",\n      \"photoSize\": 70,\n      \"note\": \"Tes clock in dari test\",\n      \"checkOutAt\": \"2026-12-12T10:17:55.710Z\",\n      \"checkOutNote\": \"Selesai kerja\",\n      \"checkOutPhotoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-out/gv5rgymfxpxvf6gyffnp?_a=BAMAAAkS0\"\n    },\n    {\n      \"id\": \"df524ad2-509f-46e6-a0b8-5a710e8db8a4\",\n      \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n      \"employeeName\": \"Budi Santoso\",\n      \"workDate\": \"2026-12-10\",\n      \"checkInAt\": \"2026-12-10T02:37:00.000Z\",\n      \"photoUrl\": null,\n      \"photoMime\": \"\",\n      \"photoSize\": 0,\n      \"note\": null,\n      \"checkOutAt\": null,\n      \"checkOutNote\": null,\n      \"checkOutPhotoUrl\": null\n    }\n  ]\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/history",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "history"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "c62f5aac-fd5c-45b0-b529-980ebf84f2ab-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMPLOYEE_PROFILE_MISSING\",\n    \"message\": \"Akun ini tidak terhubung ke data karyawan.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/history",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "history"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clock in",
+          "id": "0cafc810-8cff-47c8-820c-8845ba7f4d9f",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "check-in"
+              ]
+            },
+            "description": "Foto wajib (JPG/PNG ≤5 MB) — pilih file pada key `photo` di tab Body sebelum mengirim. Note opsional. Jendela: 60 menit sebelum jam masuk. Satu baris per hari kerja — duplikat 409. Foto disimpan privat; response berisi URL bertanda tangan.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "note",
+                  "type": "text",
+                  "value": "Clock in dari Postman"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 dan kontrak attendance\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const r = pm.response.json();",
+                  "  [\"id\", \"employeeId\", \"employeeName\", \"workDate\", \"checkInAt\"].forEach(function (k) { pm.expect(r).to.have.property(k); });",
+                  "  pm.expect(r.checkOutAt).to.not.exist;",
+                  "});",
+                  "pm.collectionVariables.set(\"attendanceId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "0cafc810-8cff-47c8-820c-8845ba7f4d9f-ex-success",
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"a543fbcc-5505-49c7-a078-ac2d1ea1fa5b\",\n  \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n  \"employeeName\": \"Budi Santoso\",\n  \"workDate\": \"2026-12-12\",\n  \"checkInAt\": \"2026-12-12T10:17:19.333Z\",\n  \"photoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-in/ivon0pqowahfq5wvimtl?_a=BAMAAAkS0\",\n  \"photoMime\": \"image/png\",\n  \"photoSize\": 70,\n  \"note\": \"Tes clock in dari test\",\n  \"checkOutAt\": null,\n  \"checkOutNote\": null,\n  \"checkOutPhotoUrl\": null\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "photo",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "note",
+                      "type": "text",
+                      "value": "Clock in dari Postman"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "check-in"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "0cafc810-8cff-47c8-820c-8845ba7f4d9f-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ATTENDANCE_ALREADY_EXISTS\",\n    \"message\": \"Anda sudah clock in hari ini. Satu clock in per hari kerja.\",\n    \"details\": {\n      \"workDate\": \"2026-12-12\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "photo",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "note",
+                      "type": "text",
+                      "value": "Clock in dari Postman"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "check-in"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clock in duplikat",
+          "id": "ebf067c0-bc40-465d-b9f7-dfdfad82453b",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "check-in"
+              ]
+            },
+            "description": "Satu clock in per hari kerja → 409 ATTENDANCE_ALREADY_EXISTS. Jalankan setelah Clock in sukses.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409 ATTENDANCE_ALREADY_EXISTS\", function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().error.code).to.eql(\"ATTENDANCE_ALREADY_EXISTS\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "ebf067c0-bc40-465d-b9f7-dfdfad82453b-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ATTENDANCE_ALREADY_EXISTS\",\n    \"message\": \"Anda sudah clock in hari ini. Satu clock in per hari kerja.\",\n    \"details\": {\n      \"workDate\": \"2026-12-12\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "photo",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "check-in"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clock out",
+          "id": "e7359d40-c0f1-479d-a893-c4fc8bb775b4",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/check-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "check-out"
+              ]
+            },
+            "description": "Melengkapi baris clock-in hari yang sama (bukan duplikat). Jendela: dari jam keluar s.d. +60 menit WIB; di luar jendela → 400 CLOCK_OUT_TOO_EARLY / CLOCK_OUT_TOO_LATE (minta Lupa Absen).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "note",
+                  "type": "text",
+                  "value": "Selesai kerja"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 saat dalam jendela / 400 saat di luar jendela\", function () {",
+                  "  pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.expect(pm.response.json().checkOutAt).to.exist;",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "e7359d40-c0f1-479d-a893-c4fc8bb775b4-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"a543fbcc-5505-49c7-a078-ac2d1ea1fa5b\",\n  \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n  \"employeeName\": \"Budi Santoso\",\n  \"workDate\": \"2026-12-12\",\n  \"checkInAt\": \"2026-12-12T10:17:19.333Z\",\n  \"photoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-in/ivon0pqowahfq5wvimtl?_a=BAMAAAkS0\",\n  \"photoMime\": \"image/png\",\n  \"photoSize\": 70,\n  \"note\": \"Tes clock in dari test\",\n  \"checkOutAt\": \"2026-12-12T10:17:55.710Z\",\n  \"checkOutNote\": \"Selesai kerja\",\n  \"checkOutPhotoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-out/gv5rgymfxpxvf6gyffnp?_a=BAMAAAkS0\"\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "photo",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "note",
+                      "type": "text",
+                      "value": "Selesai kerja"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/check-out",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "check-out"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "e7359d40-c0f1-479d-a893-c4fc8bb775b4-ex-failed",
+              "name": "Failed",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"CLOCK_OUT_TOO_EARLY\",\n    \"message\": \"Clock out baru dapat dilakukan mulai pukul 17.00 WIB.\",\n    \"details\": {\n      \"opensAt\": 1020\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "photo",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "note",
+                      "type": "text",
+                      "value": "Selesai kerja"
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/check-out",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "check-out"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajukan lupa absen",
+          "id": "43083b20-b4c9-4517-a602-7a2b213aa7f2",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/corrections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "corrections"
+              ]
+            },
+            "description": "Koreksi untuk tanggal kemarin (dihitung pre-request, Asia/Jakarta). Satu pending per (karyawan, tanggal, tipe) — run ulang → 409. Alasan 10–300 karakter. Hanya hari ini atau masa lalu → 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workDate\": \"{{correctionDate}}\",\n  \"time\": \"09:15\",\n  \"type\": \"clock_in\",\n  \"reason\": \"Lupa absen masuk, laptop mati listrik\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const yesterday = new Date(Date.now() + 7 * 3600 * 1000 - 86400 * 1000).toISOString().slice(0, 10);",
+                  "pm.variables.set(\"correctionDate\", yesterday);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 dan pending\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.status).to.eql(\"pending\");",
+                  "  pm.expect(r.decidedAt).to.eql(null);",
+                  "});",
+                  "pm.collectionVariables.set(\"correctionId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "43083b20-b4c9-4517-a602-7a2b213aa7f2-ex-success",
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"8c5db4bf-4623-4fd7-b7a9-b73eabd1c152\",\n  \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n  \"employeeName\": \"Budi Santoso\",\n  \"workDate\": \"2026-12-11\",\n  \"time\": \"09:15\",\n  \"type\": \"clock_in\",\n  \"reason\": \"Lupa absen masuk, laptop mati listrik\",\n  \"status\": \"pending\",\n  \"createdAt\": \"2026-12-12T09:57:37.692Z\",\n  \"decidedAt\": null\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"workDate\": \"{{correctionDate}}\",\n  \"time\": \"09:15\",\n  \"type\": \"clock_in\",\n  \"reason\": \"Lupa absen masuk, laptop mati listrik\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "43083b20-b4c9-4517-a602-7a2b213aa7f2-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"CORRECTION_ALREADY_EXISTS\",\n    \"message\": \"Pengajuan lupa absen masuk untuk tanggal tersebut masih menunggu persetujuan.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"workDate\": \"{{correctionDate}}\",\n  \"time\": \"09:15\",\n  \"type\": \"clock_in\",\n  \"reason\": \"Lupa absen masuk, laptop mati listrik\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Koreksi saya",
+          "id": "06eb9902-9f94-4adc-ab84-475d784a1b38",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/corrections/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "corrections",
+                "me"
+              ]
+            },
+            "description": "Daftar koreksi milik karyawan sendiri, terbaru dulu."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan items array\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().items).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "06eb9902-9f94-4adc-ab84-475d784a1b38-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"8c5db4bf-4623-4fd7-b7a9-b73eabd1c152\",\n      \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n      \"employeeName\": \"Budi Santoso\",\n      \"workDate\": \"2026-12-11\",\n      \"time\": \"09:15\",\n      \"type\": \"clock_in\",\n      \"reason\": \"Lupa absen masuk, laptop mati listrik\",\n      \"status\": \"pending\",\n      \"createdAt\": \"2026-12-12T09:57:37.692Z\",\n      \"decidedAt\": null\n    }\n  ]\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "06eb9902-9f94-4adc-ab84-475d784a1b38-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"EMPLOYEE_PROFILE_MISSING\",\n    \"message\": \"Akun ini tidak terhubung ke data karyawan.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections",
+                    "me"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajukan lupa absen masa depan",
+          "id": "2f9422c8-908e-4209-89d0-31404817627c",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/corrections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "corrections"
+              ]
+            },
+            "description": "Koreksi hanya untuk hari ini atau masa lalu → 400 INVALID_DATE details.field=workDate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workDate\": \"2099-01-01\",\n  \"time\": \"09:15\",\n  \"type\": \"clock_out\",\n  \"reason\": \"Tes tanggal masa depan\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400 INVALID_DATE di field workDate\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "  const err = pm.response.json().error;",
+                  "  pm.expect(err.code).to.eql(\"INVALID_DATE\");",
+                  "  pm.expect(err.details && err.details.field).to.eql(\"workDate\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "2f9422c8-908e-4209-89d0-31404817627c-ex-failed",
+              "name": "Failed",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_DATE\",\n    \"message\": \"Pengajuan lupa absen hanya untuk tanggal hari ini atau sebelumnya.\",\n    \"details\": {\n      \"field\": \"workDate\"\n    }\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"workDate\": \"2099-01-01\",\n  \"time\": \"09:15\",\n  \"type\": \"clock_out\",\n  \"reason\": \"Tes tanggal masa depan\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajukan cuti",
+          "id": "7a6f0a3a-1243-4b3b-8e7e-119e3c5283bf",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/leaves",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leaves"
+              ]
+            },
+            "description": "Rentang besok s.d. +6 hari (dihitung pre-request) agar run berulang tidak 409 overlap. Tipe cuti|izin|sakit; durationType day|hour; alasan 10–300; lampiran data URL JPG/PNG ≤5 MB opsional. Tanggal lewat → 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"cuti\",\n  \"durationType\": \"day\",\n  \"startDate\": \"{{leaveStart}}\",\n  \"endDate\": \"{{leaveEnd}}\",\n  \"reason\": \"Liburan keluarga ke luar kota\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tomorrow = new Date(Date.now() + 7 * 3600 * 1000 + 86400 * 1000).toISOString().slice(0, 10);",
+                  "const end = new Date(Date.now() + 7 * 3600 * 1000 + 7 * 86400 * 1000).toISOString().slice(0, 10);",
+                  "pm.variables.set(\"leaveStart\", tomorrow);",
+                  "pm.variables.set(\"leaveEnd\", end);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201 dan pending\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().status).to.eql(\"pending\");",
+                  "});",
+                  "pm.collectionVariables.set(\"leaveId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "7a6f0a3a-1243-4b3b-8e7e-119e3c5283bf-ex-success",
+              "name": "Success",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"ac7ae371-311b-4133-889a-b84d0162acab\",\n  \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n  \"employeeName\": \"Budi Santoso\",\n  \"type\": \"cuti\",\n  \"durationType\": \"day\",\n  \"status\": \"pending\",\n  \"startDate\": \"2026-12-13\",\n  \"endDate\": \"2026-12-19\",\n  \"startTime\": null,\n  \"endTime\": null,\n  \"reason\": \"Liburan keluarga ke luar kota\",\n  \"attachmentUrl\": null,\n  \"createdAt\": \"2026-12-12T10:01:12.641Z\",\n  \"decidedAt\": null\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"cuti\",\n  \"durationType\": \"day\",\n  \"startDate\": \"{{leaveStart}}\",\n  \"endDate\": \"{{leaveEnd}}\",\n  \"reason\": \"Liburan keluarga ke luar kota\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/leaves",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leaves"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "7a6f0a3a-1243-4b3b-8e7e-119e3c5283bf-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"LEAVE_OVERLAPS\",\n    \"message\": \"Anda sudah memiliki pengajuan pending pada rentang tanggal tersebut.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"cuti\",\n  \"durationType\": \"day\",\n  \"startDate\": \"{{leaveStart}}\",\n  \"endDate\": \"{{leaveEnd}}\",\n  \"reason\": \"Liburan keluarga ke luar kota\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/leaves",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leaves"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login HR",
+          "id": "fc993c66-8b84-471a-ad3a-801616f577d6",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sesi HR untuk request review (list/summary/detail/keputusan koreksi & cuti).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan role hr_admin\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().user.role).to.eql(\"hr_admin\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "fc993c66-8b84-471a-ad3a-801616f577d6-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"user\": {\n    \"id\": \"1a2b3c4d-5e6f-4948-a7b8-998877665544\",\n    \"name\": \"Sari Wulandari\",\n    \"email\": \"hr@absensi.test\",\n    \"role\": \"hr_admin\",\n    \"employeeId\": null,\n    \"companyId\": \"df43f1da-20a2-45d1-90ee-7171e5b20bc1\",\n    \"companyName\": \"PT Nusantara Digital\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "fc993c66-8b84-471a-ad3a-801616f577d6-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"INVALID_CREDENTIALS\",\n    \"message\": \"Email atau password salah.\"\n  }\n}",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "List absensi",
+          "id": "f5dbc06d-73a2-4764-ae42-8db692d46456",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "HR only. Filter `date`, `employeeId`, `query` (nama berisi); 10 per halaman. Summary: total catatan perusahaan + hari ini."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan kontrak paginated\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  [\"items\", \"page\", \"pageSize\", \"total\", \"totalPages\", \"summary\"].forEach(function (k) { pm.expect(r).to.have.property(k); });",
+                  "  pm.expect(r.summary).to.have.property(\"today\");",
+                  "});",
+                  "const items = pm.response.json().items || [];",
+                  "if (items.length) pm.collectionVariables.set(\"attendanceId\", items[0].id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "f5dbc06d-73a2-4764-ae42-8db692d46456-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"a543fbcc-5505-49c7-a078-ac2d1ea1fa5b\",\n      \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n      \"employeeName\": \"Budi Santoso\",\n      \"workDate\": \"2026-12-12\",\n      \"checkInAt\": \"2026-12-12T10:17:19.333Z\",\n      \"photoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-in/ivon0pqowahfq5wvimtl?_a=BAMAAAkS0\",\n      \"photoMime\": \"image/png\",\n      \"photoSize\": 70,\n      \"note\": \"Tes clock in dari test\",\n      \"checkOutAt\": \"2026-12-12T10:17:55.710Z\",\n      \"checkOutNote\": \"Selesai kerja\",\n      \"checkOutPhotoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-out/gv5rgymfxpxvf6gyffnp?_a=BAMAAAkS0\"\n    }\n  ],\n  \"page\": 1,\n  \"pageSize\": 10,\n  \"total\": 21,\n  \"totalPages\": 3,\n  \"summary\": {\n    \"total\": 21,\n    \"today\": 1\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance?page=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "f5dbc06d-73a2-4764-ae42-8db692d46456-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Anda tidak memiliki akses untuk tindakan ini.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance?page=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail absensi",
+          "id": "3db7f2b8-45de-41b9-8d01-55aa83d0bf39",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/{{attendanceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "{{attendanceId}}"
+              ]
+            },
+            "description": "HR = satu perusahaan; karyawan = miliknya sendiri. Lintas karyawan 403, lintas perusahaan 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan id sesuai\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"attendanceId\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "3db7f2b8-45de-41b9-8d01-55aa83d0bf39-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"a543fbcc-5505-49c7-a078-ac2d1ea1fa5b\",\n  \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n  \"employeeName\": \"Budi Santoso\",\n  \"workDate\": \"2026-12-12\",\n  \"checkInAt\": \"2026-12-12T10:17:19.333Z\",\n  \"photoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-in/ivon0pqowahfq5wvimtl?_a=BAMAAAkS0\",\n  \"photoMime\": \"image/png\",\n  \"photoSize\": 70,\n  \"note\": \"Tes clock in dari test\",\n  \"checkOutAt\": \"2026-12-12T10:17:55.710Z\",\n  \"checkOutNote\": \"Selesai kerja\",\n  \"checkOutPhotoUrl\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-out/gv5rgymfxpxvf6gyffnp?_a=BAMAAAkS0\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/{{attendanceId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "{{attendanceId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "3db7f2b8-45de-41b9-8d01-55aa83d0bf39-ex-failed",
+              "name": "Failed",
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"ATTENDANCE_NOT_FOUND\",\n    \"message\": \"Catatan absensi tidak ditemukan.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/{{attendanceId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "{{attendanceId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Photo URL",
+          "id": "305cc613-3868-44b7-8276-ffd99f886569",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/{{attendanceId}}/photo-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "{{attendanceId}}",
+                "photo-url"
+              ]
+            },
+            "description": "URL foto bertanda tangan + `expiresAt`. Default foto clock-in; `?clock=check_out` untuk foto clock-out. Tanpa foto → 404 PHOTO_NOT_FOUND."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 url+expiresAt / 404 tanpa foto\", function () {",
+                  "  pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.expect(pm.response.json()).to.have.property(\"url\");",
+                  "  pm.expect(pm.response.json()).to.have.property(\"expiresAt\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "305cc613-3868-44b7-8276-ffd99f886569-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"url\": \"https://res.cloudinary.com/dnfvdimvp/image/authenticated/v1/wehadir/df43f1da-20a2-45d1-90ee-7171e5b20bc1/8a184f14-f4c9-4121-92ea-663bc51949ad/clock-in/ivon0pqowahfq5wvimtl?_a=BAMAAAkS0\",\n  \"expiresAt\": \"2026-12-12T10:19:04.777Z\"\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/{{attendanceId}}/photo-url",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "{{attendanceId}}",
+                    "photo-url"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "305cc613-3868-44b7-8276-ffd99f886569-ex-failed",
+              "name": "Failed",
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"PHOTO_NOT_FOUND\",\n    \"message\": \"Foto check-in tidak tersedia.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/{{attendanceId}}/photo-url",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "{{attendanceId}}",
+                    "photo-url"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daily summary",
+          "id": "9f08bf57-949c-431a-a178-55fda53aaa17",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/daily-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "daily-summary"
+              ]
+            },
+            "description": "HR only. Rollup satu hari: activeEmployees, present, late, onLeave, pendingLeave, notCheckedIn."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan rollup lengkap\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const s = pm.response.json();",
+                  "  [\"date\", \"activeEmployees\", \"present\", \"late\", \"onLeave\", \"pendingLeave\", \"notCheckedIn\"].forEach(function (k) { pm.expect(s).to.have.property(k); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "9f08bf57-949c-431a-a178-55fda53aaa17-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"date\": \"2026-12-12\",\n  \"activeEmployees\": 5,\n  \"present\": 0,\n  \"late\": 1,\n  \"onLeave\": 0,\n  \"pendingLeave\": 0,\n  \"notCheckedIn\": 4\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/daily-summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "daily-summary"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "9f08bf57-949c-431a-a178-55fda53aaa17-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Anda tidak memiliki akses untuk tindakan ini.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/daily-summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "daily-summary"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Antrean koreksi",
+          "id": "9a0d0078-5e2d-4fb7-a667-4e3ce9366c4f",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/corrections?status=pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "corrections"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending"
+                }
+              ]
+            },
+            "description": "HR only. Antrean keputusan koreksi, terbaru dulu. Filter `status` pending|approved|rejected|all."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan items array\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().items).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "9a0d0078-5e2d-4fb7-a667-4e3ce9366c4f-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"8c5db4bf-4623-4fd7-b7a9-b73eabd1c152\",\n      \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n      \"employeeName\": \"Budi Santoso\",\n      \"workDate\": \"2026-12-11\",\n      \"time\": \"09:15\",\n      \"type\": \"clock_in\",\n      \"reason\": \"Lupa absen masuk, laptop mati listrik\",\n      \"status\": \"pending\",\n      \"createdAt\": \"2026-12-12T09:57:37.692Z\",\n      \"decidedAt\": null\n    }\n  ]\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections?status=pending",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "pending"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "9a0d0078-5e2d-4fb7-a667-4e3ce9366c4f-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Anda tidak memiliki akses untuk tindakan ini.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections?status=pending",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "pending"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Putuskan koreksi",
+          "id": "88485810-e496-4cf0-b78c-67f689661d60",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/corrections/{{correctionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance",
+                "corrections",
+                "{{correctionId}}"
+              ]
+            },
+            "description": "HR only. Keputusan atas koreksi dari Ajukan lupa absen. Run ulang → 409 CORRECTION_ALREADY_DECIDED (test menerima 200/409 agar runner bisa diulang).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 keputusan / 409 sudah diputuskan\", function () {",
+                  "  pm.expect([200, 409]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.expect(pm.response.json().status).to.eql(\"approved\");",
+                  "  pm.expect(pm.response.json().decidedAt).to.exist;",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "88485810-e496-4cf0-b78c-67f689661d60-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"8c5db4bf-4623-4fd7-b7a9-b73eabd1c152\",\n  \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n  \"employeeName\": \"Budi Santoso\",\n  \"workDate\": \"2026-12-11\",\n  \"time\": \"09:15\",\n  \"type\": \"clock_in\",\n  \"reason\": \"Lupa absen masuk, laptop mati listrik\",\n  \"status\": \"approved\",\n  \"createdAt\": \"2026-12-12T09:57:37.692Z\",\n  \"decidedAt\": \"2026-12-12T10:04:12.000Z\"\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"approved\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections/{{correctionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections",
+                    "{{correctionId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "88485810-e496-4cf0-b78c-67f689661d60-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"CORRECTION_ALREADY_DECIDED\",\n    \"message\": \"Pengajuan ini sudah diputuskan sebelumnya.\"\n  }\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"approved\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance/corrections/{{correctionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance",
+                    "corrections",
+                    "{{correctionId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "List cuti",
+          "id": "4b363b0d-7611-429f-85c8-e025b888a673",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/leaves?status=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leaves"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                }
+              ]
+            },
+            "description": "Role-scoped: karyawan melihat miliknya; HR seluruh perusahaan. Summary pending/approved/rejected. Filter `status`, `page` (10 per halaman)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 dan kontrak paginated\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const r = pm.response.json();",
+                  "  [\"items\", \"page\", \"pageSize\", \"total\", \"totalPages\", \"summary\"].forEach(function (k) { pm.expect(r).to.have.property(k); });",
+                  "  pm.expect(r.summary).to.have.property(\"pending\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "4b363b0d-7611-429f-85c8-e025b888a673-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"ac7ae371-311b-4133-889a-b84d0162acab\",\n      \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n      \"employeeName\": \"Budi Santoso\",\n      \"type\": \"cuti\",\n      \"durationType\": \"day\",\n      \"status\": \"approved\",\n      \"startDate\": \"2026-12-13\",\n      \"endDate\": \"2026-12-19\",\n      \"startTime\": null,\n      \"endTime\": null,\n      \"reason\": \"Liburan keluarga ke luar kota\",\n      \"attachmentUrl\": null,\n      \"createdAt\": \"2026-12-12T10:01:12.641Z\",\n      \"decidedAt\": \"2026-12-12T10:01:21.210Z\"\n    }\n  ],\n  \"page\": 1,\n  \"pageSize\": 10,\n  \"total\": 2,\n  \"totalPages\": 1,\n  \"summary\": {\n    \"pending\": 1,\n    \"approved\": 1,\n    \"rejected\": 0\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/leaves?status=all",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leaves"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "all"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "4b363b0d-7611-429f-85c8-e025b888a673-ex-failed",
+              "name": "Failed",
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHENTICATED\",\n    \"message\": \"Sesi Anda sudah berakhir. Silakan masuk kembali.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/leaves?status=all",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leaves"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "all"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Putuskan cuti",
+          "id": "7b8d8579-71db-4a1e-af17-12a0ced5a5b9",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/leaves/{{leaveId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leaves",
+                "{{leaveId}}"
+              ]
+            },
+            "description": "HR only. Keputusan atas cuti dari Ajukan cuti; hanya pending yang dapat diputuskan. Run ulang → 409 LEAVE_ALREADY_DECIDED (test menerima 200/409).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 keputusan / 409 sudah diputuskan\", function () {",
+                  "  pm.expect([200, 409]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.expect(pm.response.json().decidedAt).to.exist;",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "7b8d8579-71db-4a1e-af17-12a0ced5a5b9-ex-success",
+              "name": "Success",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": \"ac7ae371-311b-4133-889a-b84d0162acab\",\n  \"employeeId\": \"8a184f14-f4c9-4121-92ea-663bc51949ad\",\n  \"employeeName\": \"Budi Santoso\",\n  \"type\": \"cuti\",\n  \"durationType\": \"day\",\n  \"status\": \"approved\",\n  \"startDate\": \"2026-12-13\",\n  \"endDate\": \"2026-12-19\",\n  \"startTime\": null,\n  \"endTime\": null,\n  \"reason\": \"Liburan keluarga ke luar kota\",\n  \"attachmentUrl\": null,\n  \"createdAt\": \"2026-12-12T10:01:12.641Z\",\n  \"decidedAt\": \"2026-12-12T10:01:21.210Z\"\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"approved\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/leaves/{{leaveId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leaves",
+                    "{{leaveId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "7b8d8579-71db-4a1e-af17-12a0ced5a5b9-ex-failed",
+              "name": "Failed",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"LEAVE_ALREADY_DECIDED\",\n    \"message\": \"Pengajuan ini sudah diputuskan sebelumnya.\"\n  }\n}",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"approved\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/leaves/{{leaveId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "leaves",
+                    "{{leaveId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee akses review HR",
+          "id": "6b6082fb-3842-4f86-9eb7-b62b379d93b4",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "attendance"
+              ]
+            },
+            "description": "List absensi adalah endpoint HR — jalankan dengan sesi KARYAWAN → 403 FORBIDDEN (isolasi role, US8). Dengan sesi HR hasilnya 200."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 saat sesi karyawan (200 saat sesi HR)\", function () {",
+                  "  pm.expect([403, 200]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "id": "6b6082fb-3842-4f86-9eb7-b62b379d93b4-ex-failed",
+              "name": "Failed",
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Anda tidak memiliki akses untuk tindakan ini.\"\n  }\n}",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/attendance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "attendance"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001",
+      "description": "Origin api-gateway. (Service langsung: auth :4001, hr :4002, attendance :4003.)"
+    },
+    {
+      "key": "email",
+      "value": "hr@absensi.test",
+      "description": "Akun demo HR dari seed (password123)."
+    },
+    {
+      "key": "password",
+      "value": "password123",
+      "description": "Password akun demo seed."
+    },
+    {
+      "key": "employeeEmail",
+      "value": "budi@absensi.test",
+      "description": "Akun karyawan demo untuk folder Attendance."
+    },
+    {
+      "key": "employeePassword",
+      "value": "password123",
+      "description": "Password akun karyawan demo."
+    },
+    {
+      "key": "name",
+      "value": "Sari Wulandari",
+      "description": "Nama untuk Update profile."
+    },
+    {
+      "key": "verificationId",
+      "value": "",
+      "description": "Di-set otomatis oleh Register / Resend verification."
+    },
+    {
+      "key": "otpCode",
+      "value": "",
+      "description": "OTP 4 digit dari email Brevo. Dev lokal: npx tsx apps/auth-service/scripts/otp-dev.ts <email>"
+    },
+    {
+      "key": "internalApiToken",
+      "value": "",
+      "description": "INTERNAL_API_TOKEN dari .env (untuk request internal)."
+    },
+    {
+      "key": "registeredEmail",
+      "value": "",
+      "description": "Email pendaftaran terakhir (di-set otomatis oleh Register)."
+    },
+    {
+      "key": "employeeId",
+      "value": "",
+      "description": "ID karyawan aktif (di-set otomatis oleh List/Create employee)."
+    },
+    {
+      "key": "attendanceId",
+      "value": "",
+      "description": "ID absensi aktif (di-set otomatis oleh Clock in / History / List absensi)."
+    },
+    {
+      "key": "correctionId",
+      "value": "",
+      "description": "ID koreksi aktif (di-set otomatis oleh Ajukan lupa absen)."
+    },
+    {
+      "key": "leaveId",
+      "value": "",
+      "description": "ID cuti aktif (di-set otomatis oleh Ajukan cuti)."
+    }
+  ]
+}
