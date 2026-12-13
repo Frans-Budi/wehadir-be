@@ -25,6 +25,7 @@ services:
       - HR_SERVICE_URL=http://hr:4002
       - ATTENDANCE_SERVICE_URL=http://attendance:4003
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+    networks: [coolify]
     restart: unless-stopped
 
   auth:
@@ -41,6 +42,7 @@ services:
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN}
       - HR_SERVICE_URL=http://hr:4002
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+    networks: [coolify]
     restart: unless-stopped
 
   hr:
@@ -55,6 +57,7 @@ services:
       - AUTH_SERVICE_URL=http://auth:4001
       - ATTENDANCE_SERVICE_URL=http://attendance:4003
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+    networks: [coolify]
     restart: unless-stopped
 
   attendance:
@@ -72,4 +75,9 @@ services:
       - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
       - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-}
       - PHOTO_URL_TTL_SECONDS=${PHOTO_URL_TTL_SECONDS:-60}
+    networks: [coolify]
     restart: unless-stopped
+
+networks:
+  coolify:
+    external: true
