@@ -1,0 +1,75 @@
+# =============================================================================
+# Wehadir backend — production stack (Coolify docker-compose build pack)
+#
+# One resource, four services. Service names are the stable internal DNS:
+#   http://gateway:3001 | http://auth:4001 | http://hr:4002 | http://attendance:4003
+#
+# Secrets are NOT stored in this (public) file — they are interpolated from the
+# Coolify application environment variables at deploy time:
+#   INTERNAL_API_TOKEN, BETTER_AUTH_SECRET, BETTER_AUTH_URL, FRONTEND_ORIGIN,
+#   SVC_AUTH_PASSWORD, SVC_HR_PASSWORD, SVC_ATTENDANCE_PASSWORD
+#
+# Database host: absensi-mysql (Coolify database, on the shared coolify network)
+# =============================================================================
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        APP_PATH: apps/gateway
+        APP_PORT: "3001"
+    environment:
+      - AUTH_SERVICE_URL=http://auth:4001
+      - HR_SERVICE_URL=http://hr:4002
+      - ATTENDANCE_SERVICE_URL=http://attendance:4003
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+    restart: unless-stopped
+
+  auth:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        APP_PATH: apps/auth-service
+        APP_PORT: "4001"
+    environment:
+      - DATABASE_URL=mysql://svc_auth:${SVC_AUTH_PASSWORD}@lnopyjstuirgxlcjedqzilga:3306/absensi
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+      - BETTER_AUTH_URL=${BETTER_AUTH_URL}
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN}
+      - HR_SERVICE_URL=http://hr:4002
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+    restart: unless-stopped
+
+  hr:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        APP_PATH: apps/hr-service
+        APP_PORT: "4002"
+    environment:
+      - DATABASE_URL=mysql://svc_hr:${SVC_HR_PASSWORD}@lnopyjstuirgxlcjedqzilga:3306/absensi
+      - AUTH_SERVICE_URL=http://auth:4001
+      - ATTENDANCE_SERVICE_URL=http://attendance:4003
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+    restart: unless-stopped
+
+  attendance:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        APP_PATH: apps/attendance-service
+        APP_PORT: "4003"
+    environment:
+      - DATABASE_URL=mysql://svc_attendance:${SVC_ATTENDANCE_PASSWORD}@lnopyjstuirgxlcjedqzilga:3306/absensi
+      - HR_SERVICE_URL=http://hr:4002
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-}
+      - PHOTO_URL_TTL_SECONDS=${PHOTO_URL_TTL_SECONDS:-60}
+    restart: unless-stopped
