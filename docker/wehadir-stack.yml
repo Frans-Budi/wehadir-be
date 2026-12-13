@@ -42,6 +42,8 @@ services:
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN}
       - HR_SERVICE_URL=http://hr:4002
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
+      - BREVO_API_KEY=${BREVO_API_KEY:-}
+      - MAIL_FROM=${MAIL_FROM:-}
     networks: [coolify]
     restart: unless-stopped
 
