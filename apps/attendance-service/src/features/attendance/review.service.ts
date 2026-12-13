@@ -1,6 +1,13 @@
 import type { Attendance } from "@wehadir/db";
 import { prisma } from "@wehadir/db";
-import { ApiError, cloudinaryStorage, getJakartaDateString, jakartaDateToUtcMidnight } from "@wehadir/shared";
+import {
+  ApiError,
+  cloudinaryStorage,
+  getAttendanceDayStatus,
+  getJakartaDateString,
+  getWorkPolicy,
+  jakartaDateToUtcMidnight,
+} from "@wehadir/shared";
 import {
   requireCompanyId,
   requireHrRole,
@@ -155,7 +162,7 @@ export async function dailySummaryService(request: Request): Promise<Response> {
   const roster = await getRoster(companyId);
   const activeIds = [...roster.values()].filter((e) => e.status === "active").map((e) => e.id);
 
-  const [records, overlappingLeaves, policy] = await Promise.all([
+  const [records, overlappingLeaves, approvedClockIns, policy] = await Promise.all([
     prisma.attendance.findMany({
       where: { employeeId: { in: activeIds }, workDate: dayStart },
       select: { employeeId: true, checkInAt: true },
@@ -169,6 +176,17 @@ export async function dailySummaryService(request: Request): Promise<Response> {
       },
       select: { employeeId: true, status: true },
     }),
+
+    prisma.attendanceCorrection.findMany({
+      where: {
+        employeeId: { in: activeIds },
+        status: "approved",
+        type: "clock_in",
+        workDate: dayStart,
+      },
+      orderBy: { createdAt: "desc" },
+      select: { employeeId: true, time: true },
+    }),
     getCompanyPolicy(companyId),
   ]);
 
@@ -177,6 +195,24 @@ export async function dailySummaryService(request: Request): Promise<Response> {
 
   for (const record of records) {
     const status = dayStatusOf(record as Attendance, policy);
+
+    if (status === "late") late += 1;
+    else present += 1;
+  }
+
+  const recordedIds = new Set(records.map((record) => record.employeeId));
+  const correctedIds = new Set<string>();
+
+  for (const correction of approvedClockIns) {
+    if (recordedIds.has(correction.employeeId) || correctedIds.has(correction.employeeId)) {
+      continue;
+    }
+
+    correctedIds.add(correction.employeeId);
+    const status = getAttendanceDayStatus(
+      new Date(`${date}T${correction.time}:00+07:00`),
+      getWorkPolicy(policy),
+    );
 
     if (status === "late") late += 1;
     else present += 1;

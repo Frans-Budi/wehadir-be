@@ -148,7 +148,7 @@ export async function getLeaveService(
   );
 }
 
-/** POST /api/leaves — pengajuan cuti/izin/sakit (US5). */
+/** POST /api/leaves */
 export async function createLeaveService(request: Request): Promise<Response> {
   const user = requireSessionContext(request);
   const { companyId, employeeId } = requireEmployeeLink(user);
@@ -156,7 +156,6 @@ export async function createLeaveService(request: Request): Promise<Response> {
 
   const body = createLeaveSchema.parse(await request.json().catch(() => null));
 
-  // durationType hour = satu hari; endDate ikut startDate.
   const startDate = body.startDate;
   const endDate = body.durationType === "hour" ? startDate : (body.endDate ?? startDate);
 
