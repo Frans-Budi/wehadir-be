@@ -6,6 +6,8 @@ const envSchema = z.object({
   ATTENDANCE_SERVICE_URL: z.string().min(1).default("http://localhost:4003"),
 
   INTERNAL_API_TOKEN: z.string().optional(),
+
+  CORS_ALLOWED_ORIGINS: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
