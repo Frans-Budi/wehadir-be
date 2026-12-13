@@ -1,0 +1,23 @@
+# Keep the build context small; deps are installed with npm ci inside Docker
+node_modules
+**/node_modules
+**/.next
+**/tsconfig.tsbuildinfo
+**/*.tsbuildinfo
+
+# Never ship env/secrets into the image
+.env
+.env.*
+!.env.example
+
+# Repo assets not needed for the build
+.git
+.gitignore
+postman
+docs
+*.md
+AGENTS.md
+docker/mysql
+docker-compose.yml
+tsconfig.tsbuildinfo
+next-env.d.ts
