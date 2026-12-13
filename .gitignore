@@ -36,6 +36,9 @@ yarn-error.log*
 # generated prisma client (Prisma 7 output)
 packages/db/src/generated
 
+# local-only docs (kept out of the repo)
+/docs/
+
 # workspace leftovers
 tsconfig.tsbuildinfo
 
