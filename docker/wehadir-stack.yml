@@ -36,7 +36,7 @@ services:
         APP_PATH: apps/auth-service
         APP_PORT: "4001"
     environment:
-      - DATABASE_URL=mysql://svc_auth:${SVC_AUTH_PASSWORD}@lnopyjstuirgxlcjedqzilga:3306/absensi
+      - DATABASE_URL=mysql://svc_auth:${SVC_AUTH_PASSWORD}@weks78tqxu2wqbpbeq2hik6t:3306/absensi
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
       - BETTER_AUTH_URL=${BETTER_AUTH_URL}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN}
@@ -55,7 +55,7 @@ services:
         APP_PATH: apps/hr-service
         APP_PORT: "4002"
     environment:
-      - DATABASE_URL=mysql://svc_hr:${SVC_HR_PASSWORD}@lnopyjstuirgxlcjedqzilga:3306/absensi
+      - DATABASE_URL=mysql://svc_hr:${SVC_HR_PASSWORD}@weks78tqxu2wqbpbeq2hik6t:3306/absensi
       - AUTH_SERVICE_URL=http://auth:4001
       - ATTENDANCE_SERVICE_URL=http://attendance:4003
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
@@ -70,7 +70,7 @@ services:
         APP_PATH: apps/attendance-service
         APP_PORT: "4003"
     environment:
-      - DATABASE_URL=mysql://svc_attendance:${SVC_ATTENDANCE_PASSWORD}@lnopyjstuirgxlcjedqzilga:3306/absensi
+      - DATABASE_URL=mysql://svc_attendance:${SVC_ATTENDANCE_PASSWORD}@weks78tqxu2wqbpbeq2hik6t:3306/absensi
       - HR_SERVICE_URL=http://hr:4002
       - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN}
       - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
